@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started, `[~]` partially done, `[x]` done. Source: `spec.md` (v2). Work follows TDD (test first, then code). Each milestone ends with the milestone review (tests + security) before it is closed.
 
-Status (30 Nov 2026): M0 set up (open: UI test permission, icon images, GitHub push). M1 done (file model and `.drawio` I/O, 51 tests passing, not committed yet). Next: M2. All open questions are answered (spec section 13): no diagram cap, import as a copy with "Save Back to Original" / "Save as New Version", public GitHub repo `Disegno`.
+Status (30 Nov 2026): M0 set up (open: UI test permission, icon images, GitHub push). M1 done (file model and `.drawio` I/O, 51 tests passing, not committed yet). M2 in progress (renderer works on the template corpus; stencil libraries blocked, see M2). All open questions are answered (spec section 13): no diagram cap, import as a copy with "Save Back to Original" / "Save as New Version", public GitHub repo `Disegno`.
 
 M0 — Project setup
 
@@ -39,22 +39,24 @@ M1 — File model and I/O
 
 M2 — Read-only renderer
 
-* [ ] Add `CanvasNSView` in an `NSViewRepresentable` with Core Graphics drawing and visible-rect culling
-* [ ] Compute absolute bounds (relative geometry, nested groups/containers/swimlanes, offsets)
-* [ ] Draw built-in shapes from spec 5.2 as `Path` builders
-* [ ] Draw unknown shapes as a rectangle with a marker, keeping the style
-* [ ] Apply style effects: fill, stroke, dashes, opacity, `arcSize`, gradient, shadow, rotation, flip
-* [ ] Port `mxStencil` and bundle the `basic`, `flowchart`, `arrows`, `uml`, `er` stencil XML
-* [ ] Draw markers (classic, block, open, oval, diamond, thin variants, filled/hollow, sizes)
-* [ ] Route edges: straight, orthogonal, elbow, entity-relation, curved, loop; compute perimeter points
-* [ ] Respect connection constraints (`exitX/exitY/entryX/entryY`)
-* [ ] Render labels: plain text styling, wrapping, spacing, background/border, edge label positions
-* [ ] Convert the HTML label subset to `NSAttributedString` (spec 5.3)
-* [ ] Honor layer visibility and z-order from child order
-* [ ] Resolve `default` and `light-dark()` colors per canvas palette
-* [ ] Check visually against draw.io on the bundled templates (manual, side by side)
-* [ ] Test absolute bounds, perimeter points, routers, markers, stencils, HTML labels, unknown-shape fallback, color resolution
-* [ ] Milestone review: tests and security
+* [x] Add `CanvasNSView` in an `NSViewRepresentable` with Core Graphics drawing and visible-rect culling (shown through the temporary `DebugDumpView`; checked in the running app by you, 30 Nov)
+* [x] Compute absolute bounds (relative geometry, nested groups/containers/swimlanes, offsets) (iterative, safe for very deep nesting)
+* [x] Draw built-in shapes from spec 5.2 as `Path` builders (also `partialRectangle`)
+* [x] Draw unknown shapes as a rectangle with a corner marker, keeping the style
+* [x] Apply style effects: fill, stroke, dashes, opacity, `arcSize`, gradient, shadow, rotation, flip
+* [x] Port `mxStencil` (`StencilShape.swift`: paths, arcs, rect/ellipse, colors, save/restore, aspect)
+* [ ] Bundle the stencil libraries (blocked: draw.io v32.7.4 no longer ships `stencils/*.xml`; only `basic`, `flowchart`, `arrows` exist, packed in `js/stencils.min.js` in a custom binary encoding; UML and ER are JS shapes, not stencils. Needs a decision on how to extract them)
+* [x] Draw markers (classic, block, open, oval, diamond, thin variants, filled/hollow, sizes)
+* [x] Route edges: straight, elbow, entity-relation, curved, loop; compute perimeter points
+* [~] Route orthogonal edges (simplified `OrthConnector`: sides chosen from the box layout, waypoint pins the middle segment; not a full port)
+* [x] Respect connection constraints (`exitX/exitY/entryX/entryY`, with `Dx/Dy`)
+* [x] Render labels: font, size, style, color, alignment, wrapping, spacing, label position, `horizontal=0`, background/border, edge label positions
+* [x] Convert the HTML label subset to `NSAttributedString` (spec 5.3)
+* [x] Honor layer visibility and z-order from child order
+* [x] Resolve `default` and `light-dark(light, dark)` colors per canvas palette
+* [~] Check visually against draw.io on the bundled templates (flowchart, org chart, UML and ER renders checked by eye; no side-by-side with draw.io yet; UML/ER JS shapes and cloud/network icon sets show as unknown)
+* [x] Test absolute bounds, perimeter points, edge routers, markers, stencils, HTML labels, unknown-shape fallback, color resolution, pixel checks, corpus smoke render
+* [~] Milestone review: tests and security (30 Nov: 162 tests pass; found and fixed a stack overflow on deeply nested files; entity loading off in the stencil parser; image data URIs decode via `NSImage` and web images are never fetched; open: see the two items above)
 
 M3 — Library, gallery and canvas shell
 

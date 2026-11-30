@@ -11,3 +11,10 @@ build/
 # Swift Package Manager
 .build/
 .swiftpm/
+
+# Secrets
+.env
+.env.*
+*.p12
+*.pem
+*.key

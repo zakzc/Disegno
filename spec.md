@@ -110,7 +110,7 @@ Grouped as in draw.io's menus. **Bold = v1**, the rest is later or out of scope 
 - **Library:** diagrams live in the app, in a local SwiftData store, as in Sereia. Each diagram holds the full `.drawio` XML (all pages), so a library item is exactly a `.drawio` file plus app metadata (title, dates, favorite, thumbnail, view state).
 - **Gallery (home):** a grid or list of cards with thumbnail, title, and modified date; sidebar with All, Favorites, Recently Deleted; search (title and labels) and sort (modified, created, name); card context menu (Open, Rename, Duplicate, Favorite, Export, Delete); empty state with "Create your first diagram" and the template picker (section 3.7). Same look and code patterns as Sereia's gallery.
 - **Recently Deleted:** kept 30 days, purged at launch; Restore, Delete Permanently, Delete All.
-- **Import:** File > Import (⌘O), drag files onto the gallery, or "Open With > Disegno" in Finder. Reads `.drawio`, `.xml` (draw.io XML), `.drawio.svg`, and `.svg`. Each import adds a **copy** to the library and opens it; the source file is never modified (Open Question 16).
+- **Import:** File > Import (⌘O), drag files onto the gallery, or "Open With > Disegno" in Finder. Reads `.drawio`, `.xml` (draw.io XML), `.drawio.svg`, and `.svg`. Each import adds a **copy** to the library and opens it. The source file is only written when you choose **File > Save Back to Original** (after a confirmation), or **Save as New Version** (writes a new `.drawio` file and leaves the source alone). Disegno remembers the source with a security-scoped bookmark; if the bookmark is stale or the file is gone, it asks you to pick the file again.
 - **Export:** `.drawio` (uncompressed, or compressed as an option), SVG, PNG, PDF (section 3.8).
 - **Multiple pages** (draw.io `<diagram>` elements): tabs at the bottom of the editor as in draw.io; add, rename, duplicate, reorder, delete.
 - **New diagram:** a blank infinite canvas, or a template (section 3.7).
@@ -189,7 +189,7 @@ The draw.io "Format" panel, as a right-side SwiftUI `inspector`, toggled with �
 Diagram  (SwiftData @Model, the library item — like Sereia's MermaidDiagram)
   id: UUID
   title: String
-  xml: String                           // the full .drawio (<mxfile>) XML, uncompressed
+  xml: String                           // the full .drawio (<mxfile>) XML, uncompressed; external storage so the gallery stays light
   createdAt, modifiedAt: Date
   isFavorite: Bool
   deletedAt: Date?                      // Recently Deleted; purged after 30 days
@@ -198,6 +198,8 @@ Diagram  (SwiftData @Model, the library item — like Sereia's MermaidDiagram)
   canvasBackground: String              // dark | light | solarized | sepia
   showsGrid: Bool
   thumbnail: Data?                      // small PNG, external storage
+  sourceBookmark: Data?                 // security-scoped bookmark of the imported file, for Save Back to Original
+  sourceFileName: String?
 
 DiagramFile                  // the parsed .drawio content of one Diagram
   pages: [DiagramPage]
@@ -446,7 +448,7 @@ Every relevant element has tests (Swift Testing for unit tests, XCUIAutomation f
 
 ## **10. Out of Scope for v1**
 
-Cloud storage (Google Drive, OneDrive, GitHub, GitLab, Dropbox, Trello), real-time collaboration and comments, plugins, Visio/Gliffy/GraphML/Lucid importers, Mermaid/PlantUML insertion, math/LaTeX labels, automatic layouts (tree, organic, ELK), freehand drawing, line jumps, tags, placeholders and data-driven labels (`%name%`), tooltips and links on cells, printing, iOS/iPadOS, the 70+ vendor icon libraries (AWS, Azure, GCP, Cisco…; license and size), `.drawio.png` embedded files (read later), sketch/rough style, editing the inside of plain SVGs, making Disegno the default app for `.drawio` (you do that in Finder), editing files in place (the library holds copies).
+Cloud storage (Google Drive, OneDrive, GitHub, GitLab, Dropbox, Trello), real-time collaboration and comments, plugins, Visio/Gliffy/GraphML/Lucid importers, Mermaid/PlantUML insertion, math/LaTeX labels, automatic layouts (tree, organic, ELK), freehand drawing, line jumps, tags, placeholders and data-driven labels (`%name%`), tooltips and links on cells, printing, iOS/iPadOS, the 70+ vendor icon libraries (AWS, Azure, GCP, Cisco…; license and size), `.drawio.png` embedded files (read later), sketch/rough style, editing the inside of plain SVGs, making Disegno the default app for `.drawio` (you do that in Finder), editing files in place (the library holds copies; saving back is an explicit command).
 
 ## **11. Milestones**
 
@@ -481,6 +483,9 @@ See `progress.md` for the checklist.
 15. draw.io's shortcuts win where they clash with Sereia, for now (Open Question 10).
 16. Disegno does not register as the default app for `.drawio` (Open Question 11).
 17. The project lives at `~/Local/LocalCode/Disegno` with a GitHub repository (Open Question 13).
+18. No cap on the number of diagrams; the gallery lists from metadata and thumbnails only, so many diagrams stay fast. Revisit in M8 if profiling shows a problem (decided 30 Nov 2026).
+19. Import always makes a copy; File > Save Back to Original and File > Save as New Version write to disk on request only (decided 30 Nov 2026).
+20. The GitHub repository is public and named `Disegno` (decided 30 Nov 2026).
 
 All decided 25 Nov 2026.
 
@@ -503,11 +508,11 @@ Questions 1–14 were answered on 25 Nov 2026 (section 12).
 13. ~~Project location~~ → `~/Local/LocalCode/Disegno` + GitHub (Decision 17).
 14. ~~Shape libraries~~ → base set (Decision 14).
 
-New, raised by the library decision:
+New, raised by the library decision (answered 30 Nov 2026):
 
-1. **Diagram limit:** Sereia caps the library at 50 diagrams. Should Disegno have a cap too? The spec assumes **no limit**.
-2. **Opening a `.drawio` from Finder:** the spec imports a **copy** into the library, so edits never reach the original file. Is that right, or should Disegno remember the source file and offer "Save back to original" (draw.io Desktop edits files in place)?
-3. **GitHub repository:** private like Sereia's (`zakzc/Sereia`), named `Disegno`?
+1. ~~Diagram limit~~ → no cap (Decision 18).
+2. ~~Opening a `.drawio` from Finder~~ → open a copy, with Save Back to Original and Save as New Version (Decision 19).
+3. ~~GitHub repository~~ → public, named `Disegno` (Decision 20).
 
 # Progress
 

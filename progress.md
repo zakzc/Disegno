@@ -2,14 +2,14 @@
 
 Legend: `[ ]` not started, `[~]` partially done, `[x]` done. Source: `spec.md` (v2). Work follows TDD (test first, then code). Each milestone ends with the milestone review (tests + security) before it is closed.
 
-Status (30 Nov 2026): spec v2 is written and the draw.io repo is analysed. No code yet. Open questions 1–14 are answered. Three new ones (diagram limit, Finder open = copy or in place, GitHub repo private) are still open (spec section 13).
+Status (30 Nov 2026): M0 set up (open: UI test permission, icon images, GitHub push). M1 done (file model and `.drawio` I/O, 51 tests passing, not committed yet). Next: M2. All open questions are answered (spec section 13): no diagram cap, import as a copy with "Save Back to Original" / "Save as New Version", public GitHub repo `Disegno`.
 
 M0 — Project setup
 
 * [x] Analyse the draw.io repo (structure, file format, actions, shortcuts, stencils, templates, licenses)
 * [x] Write `spec.md` v2 and resolve open questions 1–14
 * [x] Write `progress.md`
-* [ ] Resolve the three new open questions in spec section 13 (diagram limit, copy vs. in-place open, private GitHub repo)
+* [x] Resolve the three new open questions in spec section 13 (no cap; copy + save back to original; public repo)
 * [x] Create the Xcode project: macOS App, SwiftUI, Swift 6, macOS 26.0, SwiftData storage (not the Document App template) (hand-written `project.xcproj` in Xcode 27's text format, adapted from Sereia's; SwiftData container comes in M3; build with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` until `xcode-select` points to Xcode)
 * [x] Set bundle id `com.zakzangrando.Disegno` and product/display name "Disegno"
 * [x] Configure App Sandbox: user-selected files read/write, no network, no iCloud (verified in the built app's entitlements)
@@ -20,22 +20,22 @@ M0 — Project setup
 * [~] Add Swift Testing and UI test targets with Host Application set and both in the scheme's test plan (unit test runs and passes; UI test fails with "Timed out while enabling automation mode", needs the macOS automation permission prompt approved)
 * [x] Copy draw.io's Apache 2.0 `LICENSE` into `Resources/NOTICE`
 * [x] `git init` and make the first commit
-* [ ] Create the private GitHub repository and push (only after confirmation)
-* [ ] Milestone review: tests and security
+* [ ] Create the public GitHub repository `Disegno` and push (only after confirmation)
+* [~] Milestone review: tests and security (done 30 Nov: sandbox on, no network entitlement, nothing sensitive tracked, unit test passes; M0 stays open for the UI test permission, app icon images and the GitHub push)
 
 M1 — File model and I/O
 
-* [ ] Implement `Style` parse/serialize that keeps order, unknown keys and bare base name
-* [ ] Implement `Cell`, `Geometry`, `GraphModel` (cells by id, ordered children, root and layers)
-* [ ] Implement `DiagramFile` and `DiagramPage`, keeping `mxfile` and `mxGraphModel` attributes as-is
-* [ ] Implement `DrawioCompression` (Base64 → raw inflate → URL-decode, and the reverse)
-* [ ] Implement `DrawioReader` for plain and compressed pages, bare `<mxGraphModel>`, `<object>`/`<UserObject>`, waypoints, `sourcePoint`/`targetPoint`/`offset`, `alternateBounds`
-* [ ] Report and skip bad input (missing ids, dangling parents/terminals, bad numbers) without crashing
-* [ ] Implement `DrawioWriter` (uncompressed default, compressed option, stable attribute order)
-* [ ] Add a debug view: pick a file, show page list and cell count
-* [ ] Test `Style`, compression, reader edge cases, writer reparse, compressed write → read
-* [ ] Test the round-trip corpus (all draw.io `templates/**/*.xml`: same cells, ids, styles, values, geometry, pages)
-* [ ] Milestone review: tests and security
+* [x] Implement `Style` parse/serialize that keeps order, unknown keys and bare base name (`Models/Style.swift`)
+* [x] Implement `Cell`, `Geometry`, `GraphModel` (cells by id, ordered children, root and layers)
+* [x] Implement `DiagramFile` and `DiagramPage`, keeping `mxfile` and `mxGraphModel` attributes as-is
+* [x] Implement `DrawioCompression` (Base64 → raw inflate → URL-decode, and the reverse) (streaming inflate capped at 256 MB against decompression bombs)
+* [x] Implement `DrawioReader` for plain and compressed pages, bare `<mxGraphModel>`, `<object>`/`<UserObject>`, waypoints, `sourcePoint`/`targetPoint`/`offset`, `alternateBounds` (external entities disabled)
+* [x] Report and skip bad input (missing ids, dangling parents/terminals, bad numbers) without crashing
+* [x] Implement `DrawioWriter` (uncompressed default, compressed option, stable attribute order) (own serializer: `XMLDocument` writes raw newlines/tabs in attributes; attributes sorted)
+* [x] Add a debug view: pick a file, show page list and cell count
+* [x] Test `Style`, compression, reader edge cases, writer reparse, compressed write → read
+* [x] Test the round-trip corpus (all draw.io `templates/**/*.xml`: same cells, ids, styles, values, geometry, pages) (156 templates bundled in `DisegnoTests/Corpus`, plain and compressed, no warnings)
+* [x] Milestone review: tests and security (30 Nov: 51 tests pass; XXE and decompression-bomb limits tested; parent cycles/dangling ids skipped without crashing. Known gap: unrecognised child elements or attributes of `mxGeometry`/`mxCell` are dropped on save; none occur in the 156 templates, revisit if a real file shows them)
 
 M2 — Read-only renderer
 
@@ -61,11 +61,15 @@ M3 — Library, gallery and canvas shell
 * [ ] Add the `Diagram` SwiftData model (spec 4.1), local store only
 * [ ] Implement `DiagramStore` (create, duplicate, rename, delete, favorite, restore)
 * [ ] Implement Recently Deleted (30 days, purge at launch, Restore, Delete Permanently, Delete All)
-* [ ] Enforce the diagram limit in the data layer, if the open question says so
+* [ ] Keep the gallery fast with many diagrams (no cap; store `xml` and `thumbnail` as external storage, list from metadata only)
 * [ ] Build the gallery (card grid/list, `ThumbnailService` thumbnails on the diagram's palette)
 * [ ] Add sidebar sections (All, Favorites, Recently Deleted), search by title and labels, and sorting
 * [ ] Add card context menu, delete confirmation and empty state
 * [ ] Implement `ImportService` (⌘O, drag onto gallery, Open With) as a copy; a failed import adds nothing and shows why
+* [ ] Remember the source file of an import (security-scoped bookmark `sourceBookmark` + file name on `Diagram`)
+* [ ] Add the `com.apple.security.files.bookmarks.app-scope` entitlement for the source bookmark
+* [ ] Add File > Save Back to Original (overwrites the source after confirmation; asks to pick the file again if the bookmark is stale or the file is gone)
+* [ ] Add File > Save as New Version (writes a new `.drawio` next to the source or via save panel; the source is never touched otherwise)
 * [ ] Autosave: debounced write of XML to the `Diagram`, plus on quit
 * [ ] Build the editor shell: back to gallery, editable title, hidden toolbar background
 * [ ] Make the infinite canvas grow with content in every direction
@@ -78,7 +82,7 @@ M3 — Library, gallery and canvas shell
 * [ ] Add the optional page view (`page="1"`)
 * [ ] Add Reduce Transparency / Reduce Motion fallbacks
 * [ ] Try the running app with several real `.drawio` files (manual)
-* [ ] Test store CRUD, purge/restore, import success/failure, zoom clamping/around point/fit, view-state restore, palette contrast
+* [ ] Test store CRUD, purge/restore, import success/failure, save back to original (success, stale bookmark, missing file), save as new version, zoom clamping/around point/fit, view-state restore, palette contrast
 * [ ] Add a UI test: create a diagram from the gallery and reopen it
 * [ ] Milestone review: tests and security
 
@@ -167,7 +171,7 @@ M8 — Refinement
 
 M9 — Release packaging
 
-* [ ] Build a Release `Disegno.app` (macOS 26+, Apple silicon, ad-hoc or local signing, sandbox on, no network)
+* [ ] Build a Release `Disegno.app` (macOS 26+, Apple silicon, ad-hoc or local signing, sandbox on, no network, hardened runtime on, no `get-task-allow`)
 * [ ] Install the built app into `/Applications/Disegno.app` and check it launches from there
 * [ ] Script the build and install steps (`scripts/release.sh`) so they can be repeated
 * [ ] Create `Disegno.dmg` with the app and an `/Applications` shortcut for drag-install

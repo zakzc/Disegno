@@ -2,7 +2,7 @@
 
 A native macOS app for drawing diagrams on an infinite canvas. It reads and writes the `.drawio` file format, works offline, and keeps diagrams in a local library.
 
-Status: early development (milestone M1 done; see `progress.md`). There is no installable build yet.
+Status: early development (milestones M0–M2 done; see `progress.md`). The app opens and draws `.drawio` files read-only in a temporary debug viewer. Editing, the library and installation are not built yet.
 
 ## Installation
 
@@ -48,6 +48,26 @@ Installing into `/Applications` and packaging a `.dmg` are planned for milestone
 
 Open `Disegno.xcodeproj` and press ⌘R with the `Disegno` scheme selected.
 
+The window currently shows a temporary debug viewer:
+
+1. Click **Open .drawio File…** and choose a `.drawio`, `.xml` or `.svg` file. Draw.io templates are in `DisegnoTests/Corpus/`.
+2. Use the **Page** picker to switch pages and the **Canvas** picker to switch between Dark, Light, Solarized and Sepia.
+3. Warnings about skipped or repaired content appear below the canvas.
+
+The canvas is read-only. Zoom, pan and editing come in later milestones.
+
+### Render the template corpus to PNG (optional)
+
+This writes a PNG per template for comparing with draw.io. It does nothing unless the variables are set:
+
+```sh
+TEST_RUNNER_DISEGNO_RENDER=1 TEST_RUNNER_DISEGNO_PALETTE=dark xcodebuild test \
+  -project Disegno.xcodeproj -scheme Disegno -destination 'platform=macOS' \
+  -only-testing:DisegnoTests/VisualCheckTests CODE_SIGN_IDENTITY=-
+```
+
+`DISEGNO_PALETTE` takes `dark`, `light`, `solarized` or `sepia` (default `light`). The PNGs go to the `disegno-render-<palette>` folder in the test host's temporary directory, printed as `RENDER_DIR` in the test output.
+
 ### Run the tests
 
 ```sh
@@ -59,7 +79,7 @@ The UI test target (`DisegnoUITests`) needs macOS automation permission. The fir
 
 ### Command-line options
 
-The app takes no command-line flags or options yet.
+The app takes no command-line flags or options yet. Its only settings are the in-window pickers described above.
 
 The `xcodebuild` options used above:
 

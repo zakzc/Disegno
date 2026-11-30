@@ -2,7 +2,7 @@
 
 A native macOS app for drawing diagrams on an infinite canvas. It reads and writes the `.drawio` file format, works offline, and keeps diagrams in a local library.
 
-Status: early development (milestones M0–M2 done; see `progress.md`). The app opens and draws `.drawio` files read-only in a temporary debug viewer. Editing, the library and installation are not built yet.
+Status: early development (see `progress.md`). You can import `.drawio` files into a local library, browse them in a gallery, and view them on a zoomable canvas with pages. Editing, export and installation are not built yet.
 
 ## Installation
 
@@ -32,7 +32,7 @@ Or prefix each command with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Deve
 Clone the repository and build the app from the command line:
 
 ```sh
-git clone <repository-url> Disegno
+git clone https://github.com/zakzc/Disegno.git Disegno
 cd Disegno
 xcodebuild build -project Disegno.xcodeproj -scheme Disegno \
   -destination 'platform=macOS' -configuration Release CODE_SIGN_IDENTITY=-
@@ -48,13 +48,14 @@ Installing into `/Applications` and packaging a `.dmg` are planned for milestone
 
 Open `Disegno.xcodeproj` and press ⌘R with the `Disegno` scheme selected.
 
-The window currently shows a temporary debug viewer:
+The app opens on the Gallery:
 
-1. Click **Open .drawio File…** and choose a `.drawio`, `.xml` or `.svg` file. Draw.io templates are in `DisegnoTests/Corpus/`.
-2. Use the **Page** picker to switch pages and the **Canvas** picker to switch between Dark, Light, Solarized and Sepia.
-3. Warnings about skipped or repaired content appear below the canvas.
+1. **New Diagram** (⌘N) creates a blank diagram; **Import…** (⌘O), dragging a `.drawio` or `.xml` file onto the window, or Finder's "Open With" adds a **copy** of a file to the library. Draw.io templates are in `DisegnoTests/Corpus/`.
+2. Double-click a card to open it. The sidebar has All Diagrams, Favorites and Recently Deleted (kept 30 days).
+3. In the editor: two-finger scroll or Space+drag pans, ⌘-scroll or pinch zooms (⌘+, ⌘−, ⌘0 for 100%, ⌘9 to fit). The floating controls change the canvas palette (Dark, Light, Solarized, Sepia), the grid and the zoom. Page tabs are at the bottom.
+4. **File > Save Back to Original** (⌥⌘S) overwrites the imported file after asking. **Save as New Version** (⇧⌘S) writes a new `.drawio` file.
 
-The canvas is read-only. Zoom, pan and editing come in later milestones.
+The canvas is read-only; editing comes in later milestones.
 
 ### Render the template corpus to PNG (optional)
 
@@ -75,11 +76,15 @@ xcodebuild test -project Disegno.xcodeproj -scheme Disegno \
   -destination 'platform=macOS' -only-testing:DisegnoTests CODE_SIGN_IDENTITY=-
 ```
 
-The UI test target (`DisegnoUITests`) needs macOS automation permission. The first run may stall with "Timed out while enabling automation mode" until you approve the prompt. Running it once from Xcode (⌘U) usually resolves this.
+The UI test target (`DisegnoUITests`) needs macOS automation permission. The first run may stall with "Timed out while enabling automation mode" until you approve the prompt. Run the UI tests with `-only-testing:DisegnoUITests`; they use `-inMemoryStore`, so they never touch your library.
 
 ### Command-line options
 
-The app takes no command-line flags or options yet. Its only settings are the in-window pickers described above.
+The app takes one launch argument:
+
+| Argument | Meaning |
+| --- | --- |
+| `-inMemoryStore` | Keep the library in memory only, so nothing is read from or written to the real library. Used by the UI tests. |
 
 The `xcodebuild` options used above:
 

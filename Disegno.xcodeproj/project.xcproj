@@ -15,6 +15,7 @@
     { "kind": "folder", "path": "DisegnoTests", "target-membership": [ "DisegnoTests" ] },
     { "kind": "folder", "path": "DisegnoUITests", "target-membership": [ "DisegnoUITests" ] },
     { "path": "Info.plist" },
+    { "path": "Disegno.entitlements" },
     {
       "kind": "group",
       "name": "Products",
@@ -38,6 +39,7 @@
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+        "CODE_SIGN_ENTITLEMENTS": "Disegno.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
         "ENABLE_APP_SANDBOX": "YES",

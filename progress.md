@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started, `[~]` partially done, `[x]` done. Source: `spec.md` (v2). Work follows TDD (test first, then code). Each milestone ends with the milestone review (tests + security) before it is closed.
 
-Status (30 Nov 2026): M0 set up (open: UI test permission, icon images, GitHub push). M1 done (file model and `.drawio` I/O, 51 tests passing, not committed yet). M2 in progress (renderer works on the template corpus; stencil libraries blocked, see M2). All open questions are answered (spec section 13): no diagram cap, import as a copy with "Save Back to Original" / "Save as New Version", public GitHub repo `Disegno`.
+Status (30 Nov 2026): M0 set up (open: icon images; UI tests now run). M1 done (file model and `.drawio` I/O, 51 tests passing, not committed yet). M2 done except the stencil libraries (blocked, see M2). M3 built: library, gallery, import, canvas shell, pages, save back; needs your manual check. All open questions are answered (spec section 13): no diagram cap, import as a copy with "Save Back to Original" / "Save as New Version", public GitHub repo `Disegno`.
 
 M0 — Project setup
 
@@ -17,10 +17,10 @@ M0 — Project setup
 * [x] Create the folder structure from spec 7.1 (`Models`, `Services`, `IO`, `Rendering`, `Views`, `Resources`) (empty folders; no `.gitkeep`, it gets bundled)
 * [x] Keep `spec.md` and `progress.md` at the project root, outside target membership
 * [~] Set the App Icon name in Build Settings (`AppIcon` set, icon images still to draw)
-* [~] Add Swift Testing and UI test targets with Host Application set and both in the scheme's test plan (unit test runs and passes; UI test fails with "Timed out while enabling automation mode", needs the macOS automation permission prompt approved)
+* [x] Add Swift Testing and UI test targets with Host Application set and both in the scheme's test plan (unit and UI tests run and pass; the UI tests call `app.activate()`)
 * [x] Copy draw.io's Apache 2.0 `LICENSE` into `Resources/NOTICE`
 * [x] `git init` and make the first commit
-* [ ] Create the public GitHub repository `Disegno` and push (only after confirmation)
+* [x] Create the public GitHub repository `Disegno` and push (https://github.com/zakzc/Disegno, 30 Nov)
 * [~] Milestone review: tests and security (done 30 Nov: sandbox on, no network entitlement, nothing sensitive tracked, unit test passes; M0 stays open for the UI test permission, app icon images and the GitHub push)
 
 M1 — File model and I/O
@@ -60,33 +60,33 @@ M2 — Read-only renderer
 
 M3 — Library, gallery and canvas shell
 
-* [ ] Add the `Diagram` SwiftData model (spec 4.1), local store only
-* [ ] Implement `DiagramStore` (create, duplicate, rename, delete, favorite, restore)
-* [ ] Implement Recently Deleted (30 days, purge at launch, Restore, Delete Permanently, Delete All)
-* [ ] Keep the gallery fast with many diagrams (no cap; store `xml` and `thumbnail` as external storage, list from metadata only)
-* [ ] Build the gallery (card grid/list, `ThumbnailService` thumbnails on the diagram's palette)
-* [ ] Add sidebar sections (All, Favorites, Recently Deleted), search by title and labels, and sorting
-* [ ] Add card context menu, delete confirmation and empty state
-* [ ] Implement `ImportService` (⌘O, drag onto gallery, Open With) as a copy; a failed import adds nothing and shows why
-* [ ] Remember the source file of an import (security-scoped bookmark `sourceBookmark` + file name on `Diagram`)
-* [ ] Add the `com.apple.security.files.bookmarks.app-scope` entitlement for the source bookmark
-* [ ] Add File > Save Back to Original (overwrites the source after confirmation; asks to pick the file again if the bookmark is stale or the file is gone)
-* [ ] Add File > Save as New Version (writes a new `.drawio` next to the source or via save panel; the source is never touched otherwise)
-* [ ] Autosave: debounced write of XML to the `Diagram`, plus on quit
-* [ ] Build the editor shell: back to gallery, editable title, hidden toolbar background
-* [ ] Make the infinite canvas grow with content in every direction
-* [ ] Add zoom 5%–800% (⌘+ ⌘− ⌘0 ⌘9, pinch, ⌘-scroll) around the cursor
-* [ ] Add pan (two-finger scroll, Space+drag, middle/right-drag, hand cursor)
-* [ ] Add the floating Liquid Glass zoom capsule
-* [ ] Add the palette + grid group with Sereia's four palettes and dotted grid; new diagrams follow the Mac appearance
-* [ ] Add page tabs (switch, add, rename, duplicate, delete, reorder)
-* [ ] Save view state (zoom, pan, page, palette, grid) per diagram
-* [ ] Add the optional page view (`page="1"`)
-* [ ] Add Reduce Transparency / Reduce Motion fallbacks
-* [ ] Try the running app with several real `.drawio` files (manual)
-* [ ] Test store CRUD, purge/restore, import success/failure, save back to original (success, stale bookmark, missing file), save as new version, zoom clamping/around point/fit, view-state restore, palette contrast
-* [ ] Add a UI test: create a diagram from the gallery and reopen it
-* [ ] Milestone review: tests and security
+* [x] Add the `Diagram` SwiftData model (spec 4.1), local store only
+* [x] Implement `DiagramStore` (create, duplicate, rename, delete, favorite, restore)
+* [x] Implement Recently Deleted (30 days, purge at launch, Restore, Delete Permanently, Delete All)
+* [x] Keep the gallery fast with many diagrams (no cap; `xmlData` and `thumbnail` are external storage, search text kept in `labels`; 120-diagram test, no profiling yet)
+* [x] Build the gallery (card grid/list, `ThumbnailService` thumbnails on the diagram's palette)
+* [x] Add sidebar sections (All, Favorites, Recently Deleted), search by title and labels, and sorting
+* [x] Add card context menu, delete confirmation and empty state (permanent deletes ask first; moving to Recently Deleted does not, it is reversible)
+* [x] Implement `ImportService` (⌘O, drag onto gallery, Open With) as a copy; a failed import adds nothing and shows why (`.drawio` and `.xml`; `.svg` comes in M7)
+* [x] Remember the source file of an import (security-scoped bookmark `sourceBookmark` + file name on `Diagram`)
+* [x] Add the `com.apple.security.files.bookmarks.app-scope` entitlement for the source bookmark (`Disegno.entitlements`, checked in the built app)
+* [x] Add File > Save Back to Original (⌥⌘S; asks first; follows a moved file; never recreates a deleted one; atomic write not yet tried on a real sandboxed source file)
+* [x] Add File > Save as New Version (⇧⌘S; save panel, suggests `name v2.drawio`; the source is never touched)
+* [x] Autosave: debounced write of XML to the `Diagram`, plus on quit (`DiagramSession`)
+* [x] Build the editor shell: back to gallery, editable title, hidden toolbar background
+* [x] Make the infinite canvas grow with content in every direction (zoom/pan transform, no scroll limits)
+* [x] Add zoom 5%–800% (⌘+ ⌘− ⌘0 ⌘9, pinch, ⌘-scroll) around the cursor
+* [x] Add pan (two-finger scroll, Space+drag, right/middle-drag, hand cursor)
+* [x] Add the floating Liquid Glass zoom capsule
+* [x] Add the palette + grid group with Sereia's four palettes and dotted grid; new diagrams follow the Mac appearance
+* [x] Add page tabs (switch, add, rename, duplicate, delete, reorder)
+* [x] Save view state (zoom, pan, page, palette, grid) per diagram
+* [x] Add the optional page view (`page="1"` draws the page outline; the toggle comes with the Diagram inspector tab in M6)
+* [x] Add Reduce Transparency / Reduce Motion fallbacks (glass falls back to a solid bar; the app has no animations)
+* [ ] Try the running app with several real `.drawio` files (manual: needs you)
+* [x] Test store CRUD, purge/restore, import success/failure, save back to original (success, moved file, missing file, bad bookmark), save as new version, zoom clamping/around point/fit, view-state restore, palette contrast
+* [x] Add a UI test: create a diagram from the gallery and reopen it (`-inMemoryStore` keeps it out of the real library; both UI tests pass)
+* [~] Milestone review: tests and security (30 Nov: 244 unit and 2 UI tests pass; import limited to file URLs, 100 MB, and the sandbox; save back confirmed and non-destructive; open: the manual check above, and thumbnails are drawn on the main thread, which may be slow for very large diagrams)
 
 M4 — Selection and basic editing
 

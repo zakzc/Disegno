@@ -64,3 +64,5 @@ struct DiagramFile: Equatable, Sendable {
     /// `mxfile` attributes except `compressed`, which follows the export option.
     var attributes: [String: String] = [:]
 }
+
+extension DiagramPage: Identifiable {}

@@ -6,7 +6,7 @@ extension DiagramRenderer {
         let content = contentBounds()
         guard !content.isEmpty, scale > 0 else { return nil }
         let area = content.insetBy(dx: -padding, dy: -padding)
-        let width = Int((area.width * scale).rounded(.up)), height = Int((area.height * scale).rounded(.up))
+        let width = max(1, Int((area.width * scale).rounded())), height = max(1, Int((area.height * scale).rounded()))
         guard width > 0, height > 0, width * height < 200_000_000,
               let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(

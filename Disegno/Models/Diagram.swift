@@ -36,6 +36,9 @@ final class Diagram {
     var defaultVertexStyle: String?
     var defaultEdgeStyle: String?
 
+    /// Made through the Claude integration (spec 3.9). Only these diagrams are visible to Claude's tools.
+    var createdByClaude: Bool = false
+
     init(title: String, xml: String, background: CanvasBackground = .light, now: Date = .now) {
         self.title = title
         self.xmlData = Data(xml.utf8)

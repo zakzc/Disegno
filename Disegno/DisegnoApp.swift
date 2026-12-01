@@ -22,6 +22,11 @@ struct DisegnoApp: App {
         WindowGroup {
             if let container {
                 RootView().modelContainer(container)
+                    .task {
+                        // UI tests use a throwaway library and never open the Claude socket.
+                        ClaudeIntegration.shared.configure(
+                            context: container.mainContext, startsIfEnabled: !ProcessInfo.processInfo.arguments.contains("-inMemoryStore"))
+                    }
             } else {
                 ContentUnavailableView("Disegno can't open its library", systemImage: "exclamationmark.triangle",
                                        description: Text("The library could not be created. Quit and open Disegno again."))

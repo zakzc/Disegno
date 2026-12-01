@@ -11,9 +11,10 @@ struct SettingsView: View {
             Tab("General", systemImage: "gearshape") { general }
             Tab("Editing", systemImage: "pencil.and.ruler") { editing }
             Tab("Export", systemImage: "square.and.arrow.up") { export }
+            Tab("Claude", systemImage: "sparkles") { ClaudeSettings() }
         }
         .scenePadding()
-        .frame(width: 440, height: 300)
+        .frame(width: 480, height: 340)
         .onChange(of: settings) { _, new in new.save() }
     }
 
@@ -54,6 +55,33 @@ struct SettingsView: View {
             Toggle("Transparent background", isOn: $settings.exportTransparent)
             Stepper("Border: \(Int(settings.exportBorder)) pt", value: $settings.exportBorder, in: ExportOptions.borderRange, step: 5)
             Toggle("Compressed .drawio", isOn: $settings.exportCompressed)
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// "Allow Claude to connect" and how to add Disegno to Claude Code.
+private struct ClaudeSettings: View {
+    private let integration = ClaudeIntegration.shared
+    @State private var copied = false
+
+    var body: some View {
+        Form {
+            Toggle("Allow Claude to connect", isOn: Binding(get: { integration.isEnabled }, set: { integration.setEnabled($0) }))
+            if let error = integration.error {
+                Text(error).font(.caption).foregroundStyle(.red)
+            }
+            Text("Claude can make and edit its own diagrams here. It cannot see the diagrams you made, and it cannot delete any diagram. Nothing leaves this Mac.")
+                .font(.caption).foregroundStyle(.secondary)
+            LabeledContent("Status", value: integration.isClientConnected ? "Claude is connected" : (integration.isEnabled ? "Waiting for Claude" : "Off"))
+            Text(integration.addCommand)
+                .font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+            Button(copied ? "Copied" : "Copy Command", systemImage: "doc.on.doc") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(integration.addCommand, forType: .string)
+                copied = true
+            }
+            .accessibilityIdentifier("copyClaudeCommand")
         }
         .formStyle(.grouped)
     }

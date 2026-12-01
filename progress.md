@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started, `[~]` partially done, `[x]` done. Source: `spec.md` (v2). Work follows TDD (test first, then code). Each milestone ends with the milestone review (tests + security) before it is closed.
 
-Status (30 Nov 2026): M0 set up (UI tests now run; icon done). M1 done (file model and `.drawio` I/O, 51 tests passing, not committed yet). M3 done. M4 and M5 built (461 unit and 3 UI tests pass): editing, shape sidebar, presets, connecting, edge editing, templates; both need your hands-on check. Stencil libraries still blocked (see M2). All open questions are answered (spec section 13): no diagram cap, import as a copy with "Save Back to Original" / "Save as New Version", public GitHub repo `Disegno`.
+Status (1 Dec 2026): M0–M10 are built and committed up to M9; M10 is built and installed but not yet committed. 646 unit tests pass; the 7 UI tests passed before M10 and could not be re-run at the end (the Mac's display was unavailable). `/Applications/Disegno.app` and `dist/Disegno.dmg` contain the Claude helper. Open, all needing you: hands-on checks of M4–M8 (drag feel, panel layout, VoiceOver), opening exports in draw.io (M7), the `.dmg` on a clean Mac (M9) and a real Claude client (M10). Open by design: stencil libraries (M2, blocked), vector SVG export, enter/exit group, `add_page` for Claude. See `architecture.md` for how the code fits together.
 
 M0 — Project setup
 
@@ -21,7 +21,7 @@ M0 — Project setup
 * [x] Copy draw.io's Apache 2.0 `LICENSE` into `Resources/NOTICE`
 * [x] `git init` and make the first commit
 * [x] Create the public GitHub repository `Disegno` and push (https://github.com/zakzc/Disegno, 30 Nov)
-* [x] Milestone review: tests and security (done 30 Nov: sandbox on, no network entitlement, nothing sensitive tracked, unit test passes; M0 stays open for the UI test permission, the GitHub push)
+* [x] Milestone review: tests and security (30 Nov: sandbox on, no network entitlement, nothing sensitive tracked; UI tests run since, and the repository is pushed)
 
 M1 — File model and I/O
 
@@ -190,19 +190,19 @@ M9 — Release packaging
 
 M10 — Claude integration
 
-* [ ] Run a spike: an unsandboxed helper connects to a Unix socket created by the sandboxed app (socket and token in the container, token file mode 0600); if it fails, switch to the watched-folder fallback and note it in the spec
-* [ ] Add `createdByClaude` to `Diagram`, a badge on gallery cards, and a rule that Claude tools only see and touch these diagrams
-* [ ] Add the Settings switch "Allow Claude to connect" (off by default), a "Claude connected" indicator in the editor with a disconnect button, and a copy button for the `claude mcp add` command
-* [ ] Build the app side `ClaudeBridge`: socket listener, per-session token, message framing, size (10 MB), cell (2,000 per call) and rate limits
-* [ ] Build the `disegno-mcp` helper (Swift command-line target, MCP over stdio: `initialize`, `tools/list`, `tools/call`) and embed it at `Contents/Helpers/disegno-mcp`
-* [ ] Implement the tools: `create_diagram`, `list_diagrams`, `open_diagram`, `get_diagram`, `update_diagram`, `list_presets`, `insert_preset`, `export_png`; no tool deletes a diagram
-* [ ] Apply every tool call as one undoable step "Claude: …", live in an open editor and headless (saved) when the diagram is closed
-* [ ] Validate all input with the safe reader; invalid or oversized requests return a clear error and change nothing
-* [ ] Test the protocol and tools against an in-memory library: provenance rule, no delete, token required, limits, undo step per call, headless edit, `export_png` output
-* [ ] Test the socket end to end with a helper process in a temporary folder
-* [ ] Try it with a real Claude client (manual: add the server, ask for a diagram, let Claude look at the PNG and fix it)
-* [ ] Document setup and safety in the README
-* [ ] Rebuild and reinstall the app and `.dmg` (rerun the M9 script) so they contain the helper, and check the helper path in the installed app
-* [ ] Milestone review: tests and security (socket permissions, token handling, input validation, size and rate limits, what an unexpected client could do)
+* [x] Run a spike: an unsandboxed helper connects to a Unix socket created by the sandboxed app (socket and token in the container, token file mode 0600); if it fails, switch to the watched-folder fallback and note it in the spec (worked on 1 Dec 2026 with no extra entitlement; `c.sock` sits in the container's `Data` folder to stay under the 103-byte path limit; noted in spec 3.9)
+* [x] Add `createdByClaude` to `Diagram`, a badge on gallery cards, and a rule that Claude tools only see and touch these diagrams
+* [x] Add the Settings switch "Allow Claude to connect" (off by default), a "Claude connected" indicator in the editor with a disconnect button, and a copy button for the `claude mcp add` command
+* [x] Build the app side `ClaudeBridge`: socket listener, per-session token, message framing, size (10 MB), cell (2,000 per call) and rate limits (120 calls per 10 s)
+* [x] Build the `disegno-mcp` helper (Swift command-line target, MCP over stdio: `initialize`, `tools/list`, `tools/call`) and embed it at `Contents/Helpers/disegno-mcp` (built by `scripts/release.sh` with `swiftc` from `DisegnoMCP/main.swift` plus the shared `MCPServer.swift` and `BridgeClient.swift`; not part of the Xcode project)
+* [x] Implement the tools: `create_diagram`, `list_diagrams`, `open_diagram`, `get_diagram`, `update_diagram`, `list_presets`, `insert_preset`, `export_png`; no tool deletes a diagram (`update_diagram` has no `add_page` operation yet; pages come in through `create_diagram` XML)
+* [x] Apply every tool call as one undoable step "Claude: …", live in an open editor and headless (saved) when the diagram is closed
+* [x] Validate all input with the safe reader; invalid or oversized requests return a clear error and change nothing
+* [x] Test the protocol and tools against an in-memory library: provenance rule, no delete, token required, limits, undo step per call, headless edit, `export_png` output (`ClaudeToolsTests`, `ClaudeBridgeTests`, `MCPServerTests`)
+* [x] Test the socket end to end with a helper process in a temporary folder (the protocol and socket client run in the tests against a real socket; the built helper was also run by hand against the installed app: create, update, insert preset and export PNG all worked)
+* [ ] Try it with a real Claude client (manual: add the server, ask for a diagram, let Claude look at the PNG and fix it) (needs you)
+* [x] Document setup and safety in the README
+* [x] Rebuild and reinstall the app and `.dmg` (rerun the M9 script) so they contain the helper, and check the helper path in the installed app (`scripts/release.sh` now builds, signs and embeds the helper)
+* [~] Milestone review: tests and security (see the report; open until the real Claude client check)
 
 Later (out of v1, spec 10): automatic layouts, line jumps, math labels, more shape libraries, printing, tooltips/links, placeholders, sketch style, `.vsdx` import, iPad.

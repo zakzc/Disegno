@@ -19,6 +19,12 @@ struct RootView: View {
             }
         }
         .frame(minWidth: 760, minHeight: 480)
+        .onChange(of: ClaudeIntegration.shared.diagramToOpen) { _, diagram in
+            guard let diagram else { return }
+            openDiagram = diagram
+            ClaudeIntegration.shared.diagramToOpen = nil
+            NSApp.activate()
+        }
         .onOpenURL { importFiles([$0]) }
         .task {
             do { try store.purgeExpired() } catch { message = "Could not clear old deleted diagrams: \(error.localizedDescription)" }

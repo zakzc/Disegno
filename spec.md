@@ -1,6 +1,6 @@
 # **Spec: Disegno — Native Diagram Editor for macOS**
 
-Version 2 of the spec (25 Nov 2026). The app is called **Disegno** (Italian for "drawing / design"). New in v2: all open questions from v1 answered (section 13). Diagrams now live in a Sereia-style library instead of Finder documents (section 3.1); `.drawio` export can be compressed (3.8); `default` and `light-dark()` colors follow the canvas palette (3.2). Update 1 Dec 2026: shape presets such as post-its, cards and frames (3.4a, Decisions 21–22). Update 1 Dec 2026: Claude integration over MCP, as the last milestone (3.9, Decisions 23–25).
+Version 2 of the spec (25 Nov 2026). The app is called **Disegno** (Italian for "drawing / design"). New in v2: all open questions from v1 answered (section 13). Diagrams now live in a Sereia-style library instead of Finder documents (section 3.1); `.drawio` export can be compressed (3.8); `default` and `light-dark()` colors follow the canvas palette (3.2). Update 1 Dec 2026: shape presets such as post-its, cards and frames (3.4a, Decisions 21–22). Update 1 Dec 2026: Claude integration over MCP, as the last milestone (3.9, Decisions 23–25). Update 1 Dec 2026: M0–M10 are built; section 7.1 now matches the code (details in `architecture.md`), and `.drawio.png` is read on import.
 
 ## **1. Overview**
 
@@ -151,7 +151,7 @@ Grouped as in draw.io's menus. **Bold = v1**, the rest is later or out of scope 
 
 - Left sidebar with collapsible sections and a search field, like draw.io's Sidebar but in a Mac `List`.
 - **v1 sections:** General (rectangle, rounded rectangle, ellipse, rhombus, triangle, hexagon, parallelogram, cylinder, cloud, actor, document, process, text, note, image, swimlane, container, line/arrow), Flowchart, Arrows, Basic, UML (class, interface, package, actor, lifeline), Entity Relation (tables), Misc. Each item shows a live thumbnail drawn by the same renderer.
-- Shapes from draw.io **stencil XML** (`stencils/*.xml`) are drawn by a native stencil interpreter (`mxStencil` port), so more libraries can be added by dropping in XML files.
+- Shapes from draw.io **stencil XML** (`stencils/*.xml`) are drawn by a native stencil interpreter (`mxStencil` port), so more libraries can be added by dropping in XML files. (Status: the interpreter is built, but draw.io v32.7.4 no longer ships the stencil XML files, so no libraries are bundled yet; see M2 in `progress.md`.)
 - **My Presets:** the user can save a selection as a custom library item (see 3.4a, M6).
 
 ### **3.4a Shape presets (notes, cards, frames)**
@@ -181,7 +181,7 @@ The draw.io "Format" panel, as a right-side SwiftUI `inspector`, toggled with �
 - **Edge** (edges): line style, width, color, routing (straight/orthogonal/elbow/curved), start/end arrow and size, line jumps (later).
 - **Diagram** (nothing selected): background, grid on/off and size, page view on/off, default edge style.
 - **Edit Style…:** a raw style-string editor (draw.io `editStyle`) for anything the inspector doesn't cover.
-- **Edit Data…** (custom properties of `<object>` cells): later (M8).
+- **Edit Data…** (custom properties of `<object>` cells): done in M8 (⇧⌘M or the context menu; names are checked before they reach the XML).
 
 ### **3.6 Layers**
 
@@ -202,14 +202,14 @@ The draw.io "Format" panel, as a right-side SwiftUI `inspector`, toggled with �
 
 Claude (Claude Code or Claude Desktop) can make diagrams in Disegno, the way the Figma and draw.io integrations work. It is the last feature of the app (M10).
 
-- **How it connects:** Disegno ships a small command-line helper, `disegno-mcp`, inside the app bundle. Claude starts it as an **MCP server** over stdio (`claude mcp add disegno -- /Applications/Disegno.app/Contents/Helpers/disegno-mcp`; Settings shows the exact command to copy). The helper talks to the running app through a **Unix domain socket** in the app's container folder, so the app needs **no network entitlement** and nothing leaves the Mac. A first spike (M10) must prove that an unsandboxed helper can reach a socket created by the sandboxed app. If it cannot, the fallback is a **watched folder** (the helper writes command files, the app answers with result files), still without network.
+- **How it connects:** Disegno ships a small command-line helper, `disegno-mcp`, inside the app bundle. Claude starts it as an **MCP server** over stdio (`claude mcp add disegno -- /Applications/Disegno.app/Contents/Helpers/disegno-mcp`; Settings shows the exact command to copy). The helper talks to the running app through a **Unix domain socket** in the app's container folder, so the app needs **no network entitlement** and nothing leaves the Mac. The first spike (M10, 1 Dec 2026) proved that an unsandboxed helper can reach a socket created by the sandboxed app, with no extra entitlement (the socket is `c.sock` directly in the container's `Data` folder, because a longer path would pass the 103-byte limit for socket paths). The fallback would have been a **watched folder** (the helper writes command files, the app answers with result files), still without network.
 - **Switch and indicator:** Settings has "Allow Claude to connect", **off by default**. While a client is connected the editor toolbar shows a "Claude connected" indicator with a button to disconnect. A fresh random token is created each time the switch is turned on, stored in a file readable only by the user next to the socket, and required in every message.
 - **What Claude can do (tools):**
   - `create_diagram(title, xml)` makes a new diagram from draw.io XML (the format Claude writes best) and shows it in the gallery. Pages are supported.
   - `list_diagrams` lists only the diagrams Claude created.
   - `open_diagram(id)` opens one of them in the app.
   - `get_diagram(id)` returns its draw.io XML and a short summary (pages, shape and edge counts, labels).
-  - `update_diagram(id, operations | xml)` adds shapes and edges, sets labels, styles and geometry, moves cells, removes cells, adds pages, and inserts presets (3.4a) or whole XML fragments.
+  - `update_diagram(id, operations | xml)` adds shapes and edges, sets labels, styles and geometry, moves cells, removes cells, adds pages, and inserts presets (3.4a) or whole XML fragments. (Built so far: `add_vertex`, `add_edge`, `set_value`, `set_style`, `set_geometry`, `move`, `remove`, `insert_preset`, `add_xml`, plus replacing a page with `xml`. Adding pages is not an operation yet; pages arrive through `create_diagram`.)
   - `list_presets` and `insert_preset` use the Notes & Cards presets.
   - `export_png(id, page, scale)` returns an image, so Claude can look at its own result and fix it, like a Figma screenshot.
 - **What Claude cannot do:** it **cannot delete diagrams** (there is no such tool), and it **cannot read or change diagrams it did not create**. Diagrams you made or imported are invisible to it. It can remove shapes and edges inside its own diagrams, because that is editing. (Editing your own diagrams is out of scope for now; copy the content into a new diagram if you want Claude to work on it.)
@@ -382,7 +382,7 @@ Standard macOS menus (File, Edit, View, Arrange, Format, Window, Help). Shortcut
 | Zoom in / out / 100% / fit | ⌘+ / ⌘− / ⌘0 / ⌘9 (⌘⇧H fit as in draw.io) |
 | Toggle grid | ⌘⇧G |
 | Toggle Format inspector / sidebar / layers / minimap | ⌘⌥I / ⌘⌥S / ⌘⇧L / ⌘⇧O |
-| Edit style | ⌘⌥E |
+| Edit style / Edit data | ⌘⌥E / ⌘⇧M |
 | Find | ⌘F |
 | Move 1 pt / grid step | arrows / ⇧ arrows |
 | Resize 1 pt / grid step | ⌥⇧ arrows / ⌘⇧ arrows |
@@ -399,57 +399,21 @@ VoiceOver element per cell ("Rectangle, Start, connected to Step"), keyboard-onl
 
 ### **7.1 Code structure**
 
+The code lives in `Disegno/` (the app), `DisegnoMCP/` (the Claude helper), `DisegnoTests/` and `DisegnoUITests/`. The full map, data flow and design rules are in `architecture.md`. In short:
+
 ```
-DisegnoApp.swift                 // App, WindowGroup, SwiftData container, Settings, Commands
-Models/
-  DiagramFile.swift                // DiagramFile, DiagramPage
-  GraphModel.swift                 // GraphModel, Cell, Geometry
-  Style.swift                      // parse, serialize, defaults
-  Diagram.swift                    // SwiftData library item
-  DiagramEditor.swift              // @Observable editor state, selection, model operations + undo
-  CanvasBackground.swift           // palette table (from Sereia) + light/dark color resolution
-Services/
-  DiagramStore.swift               // CRUD, Recently Deleted, purge (from Sereia)
-  ThumbnailService.swift           // renders a fitted thumbnail with the native renderer
-  PresetLibrary.swift              // built-in presets (Resources/presets) and My Presets (Application Support)
-  ClaudeBridge/                    // Unix socket server, token, JSON messages, tool handlers (3.9)
-  ImportService.swift              // .drawio/.xml/.svg → new Diagram (copy), errors
-IO/
-  DrawioReader.swift               // XMLDocument → DiagramFile (handles compressed pages)
-  DrawioWriter.swift               // DiagramFile → XML (uncompressed or compressed)
-  DrawioCompression.swift          // base64 + raw inflate/deflate (Compression framework, COMPRESSION_ZLIB is raw deflate)
-  SVGImporter.swift                // content attribute or image cell
-  Exporter.swift                   // SVG, PNG, PDF
-  FileTypes.swift                  // UTTypes, FileDocument wrappers for fileExporter
-Rendering/
-  ShapeRegistry.swift              // shape name → path builder
-  Shapes/*.swift                   // built-in shapes
-  StencilShape.swift               // mxStencil port
-  Markers.swift                    // arrowheads
-  EdgeRouter.swift                 // straight, orthogonal, elbow, ER, curved, loop
-  LabelRenderer.swift              // plain + HTML subset → NSAttributedString
-  CellRenderer.swift               // draws one cell into a CGContext
-  HitTesting.swift                 // point → cell / handle
-Views/
-  Gallery/…                        // GalleryView, DiagramCard, Recently Deleted (from Sereia)
-  Editor/EditorView.swift          // split view: shape sidebar, canvas, inspector, page tabs
-  Canvas/CanvasView.swift          // NSViewRepresentable
-  Canvas/CanvasNSView.swift        // drawing, mouse, keyboard, scroll, zoom
-  Canvas/Interaction/*.swift       // move, resize, rotate, connect, rubber band, guides, label editing
-  Canvas/FloatingControls.swift    // zoom capsule, palette+grid group (from Sereia)
-  Canvas/Minimap.swift
-  Sidebar/ShapeLibraryView.swift
-  Inspector/FormatInspector.swift  // Style, Text, Arrange, Edge, Diagram tabs
-  Inspector/StyleEditorSheet.swift
-  Pages/PageTabBar.swift
-  Layers/LayersPanel.swift
-  Templates/NewDiagramSheet.swift
-  SettingsView.swift
-Resources/
-  stencils/*.xml                   // curated draw.io stencils (Apache 2.0)
-  templates/*.drawio               // curated templates
-  presets/*/*.drawio               // built-in shape presets: Notes & Cards (3.4a)
-  NOTICE                           // Apache 2.0 attribution for draw.io assets
+Disegno/
+  DisegnoApp.swift, AppCommands.swift     // app, scenes, menu commands
+  Models/        // value types (Cell, GraphModel, Style), ModelOperation + inverses, command builders
+                 // (Edit, Format, Arrange, Layer, Data), DiagramSession (undo, autosave), Diagram (SwiftData)
+  IO/            // DrawioReader/Writer/Compression, SVGImport, PNGImport
+  Rendering/     // DiagramRenderer, shapes, edges, labels, hit testing, bounds, find, accessibility text
+  Services/      // DiagramStore, Import/Export, Clipboard, Insertion, presets, templates, settings
+  ClaudeBridge/  // tools, Unix socket server, token, MCP protocol (3.9)
+  Views/         // Gallery, Editor, Canvas (CanvasController + CanvasNSView), Inspector, Sidebar, Pages, Settings
+  Resources/     // presets, templates, NOTICE
+DisegnoMCP/main.swift                      // the disegno-mcp helper (built by scripts/release.sh)
+scripts/release.sh                         // build, sign, embed helper, install, .dmg
 ```
 
 Conventions (from Sereia): `@Observable` instead of Combine, async/await, Swift Testing, no nested ternaries, no stored derived data.
@@ -477,6 +441,8 @@ Every relevant element has tests (Swift Testing for unit tests, XCUIAutomation f
 - **Library (M3):** store CRUD, duplicate, favorite, Recently Deleted and the 30-day purge, restore; import adds a copy on success and nothing on failure; view state saved per diagram.
 - **Colors (M2):** `default` and `light-dark()` resolve correctly on each of the four palettes; explicit colors unchanged.
 - **SVG and export (M7):** `content` attribute extraction; plain SVG → image cell; exported SVG reparses to the same diagram; compressed `.drawio` export decompresses to the same model and opens in draw.io.
+- **Refinement (M8):** find matches labels and custom data; `.drawio.png` chunk reader on truncated and hostile files; edit data validates names and round-trips special characters; settings load, clamp and apply; minimap geometry; accessibility descriptions and Tab cycling; performance budgets (1,000 cells); every bundled template and preset loads cleanly with known shapes.
+- **Claude integration (M10):** the tools against an in-memory library (provenance, no delete, limits, one undo step per call, headless edit, PNG output); the socket end to end in a temporary folder (token, private permissions, size and rate limits, disconnect); the MCP protocol; the real helper was run by hand against the installed app.
 - **UI tests:** create a diagram from the gallery, import a file, create a shape, connect two shapes, undo, save, reopen.
 - **Manual checks per milestone** listed in `progress.md` (visual fidelity against draw.io, feel of interactions).
 
@@ -489,7 +455,7 @@ Every relevant element has tests (Swift Testing for unit tests, XCUIAutomation f
 
 ## **10. Out of Scope for v1**
 
-Cloud storage (Google Drive, OneDrive, GitHub, GitLab, Dropbox, Trello), real-time collaboration and comments, plugins, Visio/Gliffy/GraphML/Lucid importers, Mermaid/PlantUML insertion, math/LaTeX labels, automatic layouts (tree, organic, ELK), freehand drawing, line jumps, tags, placeholders and data-driven labels (`%name%`), tooltips and links on cells, printing, iOS/iPadOS, the 70+ vendor icon libraries (AWS, Azure, GCP, Cisco…; license and size), `.drawio.png` embedded files (read later), sketch/rough style, editing the inside of plain SVGs, making Disegno the default app for `.drawio` (you do that in Finder), editing files in place (the library holds copies; saving back is an explicit command), Claude editing or reading the user's own diagrams, and Claude deleting diagrams.
+Cloud storage (Google Drive, OneDrive, GitHub, GitLab, Dropbox, Trello), real-time collaboration and comments, plugins, Visio/Gliffy/GraphML/Lucid importers, Mermaid/PlantUML insertion, math/LaTeX labels, automatic layouts (tree, organic, ELK), freehand drawing, line jumps, tags, placeholders and data-driven labels (`%name%`), tooltips and links on cells, printing, iOS/iPadOS, the 70+ vendor icon libraries (AWS, Azure, GCP, Cisco…; license and size), `.drawio.png` embedded files (reading is done in M8; writing them is not), sketch/rough style, editing the inside of plain SVGs, making Disegno the default app for `.drawio` (you do that in Finder), editing files in place (the library holds copies; saving back is an explicit command), Claude editing or reading the user's own diagrams, and Claude deleting diagrams.
 
 ## **11. Milestones**
 
@@ -503,7 +469,7 @@ See `progress.md` for the checklist.
 - **M5 Creating diagrams** — shape library sidebar, shape presets (notes, cards, frames), connecting, edge editing, routing.
 - **M6 Format inspector and arrange** — style editing, text, arrange, align/distribute, groups, layers, My Presets.
 - **M7 SVG and export** — SVG import, `.drawio` (plain/compressed)/SVG/PNG/PDF export, copy as image.
-- **M8 Polish** — minimap, settings, accessibility, performance, edit data.
+- **M8 Refinement** — minimap, Find, settings, accessibility, performance, edit data, `.drawio.png` import, fidelity pass.
 - **M9 Release packaging** — Release build, install into `/Applications`, `.dmg` for other Macs.
 - **M10 Claude integration** — MCP helper, local socket bridge, create/open/edit/export tools, settings switch (3.9); the app and `.dmg` are rebuilt at the end so they include the helper.
 
@@ -573,198 +539,3 @@ New, raised by the Claude integration (answered 1 Dec 2026):
 1. ~~Channel~~ → Unix socket, folder fallback, no network (Decision 23).
 2. ~~Scope~~ → create, open and edit its own diagrams; no deleting; nothing else (Decision 24).
 3. ~~Milestone~~ → last, M10 (Decision 25).
-
-# Progress
-
-# Disegno — Progress
-
-Legend: `[ ]` to do, `[x]` done. See `spec.md` (v2) for details. Each milestone ends with something you can open and look at.
-
-## Where we are (25 Nov 2026)
-
-**Status.** Spec v2 and this plan are written. No code yet. The draw.io repo (v32.7.4) was analysed: structure, file format, commands, shortcuts, shapes (spec section 2). Open questions 1–14 are answered (spec section 12, Decisions 1–17): Sereia-style library, native renderer, tests always, compressed export option, Sereia's palettes, light/dark colors now.
-
-**Next.** Answer the three new questions (spec 13: 15 diagram limit, 16 Finder open = copy or in place, 17 GitHub repo private), then start M0 in `~/Local/LocalCode/Disegno`.
-
-## M0: Project setup
-
-- [x]  Analyse the draw.io repo (structure, file format, actions, shortcuts, stencils, templates, licenses)
-- [x]  Write `spec.md`
-- [x]  Write `progress.md`
-- [x]  Resolve open questions 1–14; update `spec.md` to v2
-- [ ]  Resolve open questions 15–17
-- [ ]  Create the Xcode project: macOS App, SwiftUI, Swift 6, macOS 26.0, macOS-only, App template with SwiftData storage (not the Document App template), at `~/Local/LocalCode/Disegno`
-- [ ]  Bundle id `com.zakzangrando.Disegno`, product and display name "Disegno"
-- [ ]  App Sandbox: user-selected files read/write; no network entitlement; no iCloud
-- [ ]  Declare UTTypes as imported: `.drawio`, `public.svg-image`; document types with `LSHandlerRank` Alternate (shows in Open With, not the default app)
-- [ ]  Folder structure: Models, Services, IO, Rendering, Views, Resources (spec section 7.1)
-- [ ]  Keep `spec.md` / `progress.md` at the project root, outside target membership (Sereia lesson)
-- [ ]  Set App Icon name in Build Settings (Sereia lesson)
-- [ ]  Unit test target (Swift Testing) and UI test target, with **Host Application** set and both added to the scheme's test plan; run one empty test to prove it works (Sereia lesson: its tests never ran because of this)
-- [ ]  Copy draw.io's Apache 2.0 `LICENSE` into `Resources/NOTICE`
-- [ ]  git init, first commit
-- [ ]  Create the GitHub repository (private, per Open Question 17) and push — only after you confirm
-
-## M1: File model and I/O
-
-Goal: any `.drawio` file goes in and comes back out the same. No drawing yet.
-
-- [ ]  `Style`: parse `key=value;` strings, keep order and unknown keys, serialize back
-- [ ]  `Cell`, `Geometry`, `GraphModel` (cells by id, ordered children, root and layers)
-- [ ]  `DiagramFile`, `DiagramPage`; keep `mxfile` and `mxGraphModel` attributes as-is
-- [ ]  `DrawioCompression`: Base64 → raw inflate → URL-decode, and the reverse (percent-encode → raw deflate → Base64) for compressed export
-- [ ]  `DrawioReader` (`XMLDocument`): `<mxfile>` with plain or compressed pages, bare `<mxGraphModel>`, `<object>`/`<UserObject>` wrappers, `Array as="points"`, `mxPoint as="sourcePoint|targetPoint|offset"`, `alternateBounds`
-- [ ]  Graceful errors: missing ids, dangling parents/terminals, bad numbers → load what can be loaded and report what was skipped; never crash
-- [ ]  `DrawioWriter`: uncompressed XML (default) or compressed pages, stable attribute order
-- [ ]  Round-trip check over all `templates/**/*.xml` from the draw.io repo (open → save → reopen → same cells, ids, styles, geometry)
-- [ ]  Debug view: pick a file, show page list and cell count
-- [ ]  Tests: `Style` parse/serialize, compression, reader edge cases, writer reparse, compressed write → read, round-trip corpus (spec 8)
-
-## M2: Read-only renderer
-
-Goal: open any file and see it drawn correctly, still not editable.
-
-- [ ]  `CanvasNSView` in an `NSViewRepresentable`; Core Graphics drawing; visible-rect culling
-- [ ]  Absolute bounds: relative geometry, nested parents (groups, containers, swimlanes), offsets
-- [ ]  Built-in shapes: rectangle, rounded, ellipse, double ellipse, rhombus, triangle, hexagon, parallelogram, trapezoid, cylinder, cloud, actor, document, process, note, card, callout, step, swimlane, text, image, line, arrow
-- [ ]  Unknown shapes: rectangle fallback with a marker (style kept)
-- [ ]  Style effects: fill, stroke, width, dashed/dotted, opacity, rounded/arcSize, gradient, shadow, rotation, flip
-- [ ]  Stencil interpreter (`mxStencil` port) + bundle `basic`, `flowchart`, `arrows`, `uml`, `er` stencil XML
-- [ ]  Markers: classic, block, open, oval, diamond (+ thin variants), filled/hollow, start/end sizes
-- [ ]  Edge routing: straight with waypoints, orthogonal, elbow, entity-relation, curved, loop; perimeter points (rectangle, ellipse, rhombus, triangle)
-- [ ]  Connection constraints (`exitX/exitY/entryX/entryY`)
-- [ ]  Labels: plain text with font, size, color, alignment, wrapping, spacing, label background/border; edge labels at their position
-- [ ]  HTML label subset → `NSAttributedString` (spec 5.3)
-- [ ]  Layers: visibility; z-order from child order
-- [ ]  Color resolution: `default` and `light-dark(light, dark)` follow the canvas palette (dark variant on Dark/Solarized, light on Light/Sepia)
-- [ ]  Check visually against draw.io on the bundled templates (side-by-side screenshots)
-- [ ]  Tests: absolute bounds, perimeter points, edge routers, markers, stencil interpreter, HTML label subset, unknown-shape fallback, color resolution per palette
-
-## M3: Library, gallery and canvas shell
-
-Goal: it looks and feels like Sereia — gallery first, then a full-window canvas.
-
-**Library and gallery** (reuse Sereia's code where it fits)
-
-- [ ]  `Diagram` SwiftData model (spec 4.1), local store only
-- [ ]  `DiagramStore`: create, duplicate, rename, delete, favorite, restore
-- [ ]  Recently Deleted: kept 30 days, purged at launch; Restore, Delete Permanently, Delete All
-- [ ]  Diagram limit, if Open Question 15 says so (enforced in the data layer, as in Sereia)
-- [ ]  Gallery: card grid and list toggle, thumbnails (`ThumbnailService`, native renderer, fitted, on the diagram's palette)
-- [ ]  Sidebar: All, Favorites, Recently Deleted; search (title and labels) and sort (modified, created, name)
-- [ ]  Card context menu; delete confirmation; empty state with "Create your first diagram"
-- [ ]  `ImportService`: File > Import (⌘O), drag onto gallery, Finder "Open With" → a new `Diagram` (copy) that opens; failed import adds nothing and shows what failed
-- [ ]  Autosave: the editor writes XML back to its `Diagram` after each change (debounced) and on quit
-
-**Canvas shell**
-
-- [ ]  Editor view: back to Gallery, editable title, hidden toolbar background
-- [ ]  Infinite canvas: scroll area grows with content in all directions
-- [ ]  Zoom 5%–800%: ⌘+ ⌘− ⌘0 ⌘9, pinch, ⌘-scroll; zoom around the cursor
-- [ ]  Pan: two-finger scroll, Space+drag, middle/right-drag, hand cursor
-- [ ]  Floating Liquid Glass zoom capsule (reuse Sereia's `FloatingControls`)
-- [ ]  Palette + grid group with Sereia's four palettes (reuse `CanvasBackground` and `GridDots`); a new diagram follows the Mac's appearance
-- [ ]  Interface follows system Light/Dark
-- [ ]  Page tabs at the bottom: switch, add, rename, duplicate, delete, reorder
-- [ ]  Save view state (zoom, pan, page, palette, grid) per diagram in the library
-- [ ]  Optional page view (`page="1"`): draw page boundaries
-- [ ]  Reduce Transparency / Reduce Motion fallbacks
-- [ ]  Look through the running app with several imported real `.drawio` files
-- [ ]  Tests: store CRUD, Recently Deleted purge and restore, import success/failure, zoom clamping, zoom around a point, fit, view-state save/restore, palette contrast
-- [ ]  UI test: create a diagram from the gallery, reopen it
-
-## M4: Selection and basic editing
-
-Goal: change an imported diagram; edits autosave to the library.
-
-- [ ]  `DiagramDocument` model operations (add, remove, setGeometry, setStyle, setValue, setParent, setTerminal, reorder), each registered with `UndoManager`
-- [ ]  Hit-testing: shapes (by path), edges (by distance to the polyline), labels, handles
-- [ ]  Select: click, Shift/⌘-click, rubber band, ⌘A, select none, select vertices/edges
-- [ ]  Selection look: handles, multi-selection outline (spec 6.3)
-- [ ]  Move by drag; grid snapping; ⌥ to ignore; arrow keys (1 pt / grid)
-- [ ]  Alignment guides while moving
-- [ ]  Resize with 8 handles; Shift keeps aspect; ⌥ from center; ⌥⇧ arrows
-- [ ]  Rotate handle; Shift snaps to 15°
-- [ ]  Connected edges follow moved/resized shapes
-- [ ]  Delete as in draw.io: ⌫ leaves connected edges loose, ⌘⌫ deletes them too
-- [ ]  In-place label editing (double-click, ↩, F2; Esc/⌘↩ to finish); ⌘B/⌘I/⌘U in labels
-- [ ]  Undo/redo grouped per gesture
-- [ ]  Copy/cut/paste/duplicate within and across documents (draw.io XML on the pasteboard; paste offset)
-- [ ]  Paste images and SVG from other apps as image cells
-- [ ]  Canvas context menu (cut, copy, paste, duplicate, delete, edit label, to front/back)
-- [ ]  Check: import a draw.io file, edit it, export `.drawio`, open it in draw.io
-- [ ]  Tests: model operations + undo/redo, hit-testing, snapping and guides, resize rules, delete with edges, copy/paste id remapping
-- [ ]  UI test: import a file, move a shape, undo, return to gallery, reopen
-
-## M5: Creating diagrams
-
-Goal: build a new diagram from scratch.
-
-- [ ]  Shape library sidebar (`NavigationSplitView`): collapsible sections, search, live thumbnails
-- [ ]  Sections: General, Flowchart, Basic, Arrows, UML, Entity Relation, Misc
-- [ ]  Drag a shape onto the canvas; click to insert at view center
-- [ ]  Drop onto a container/swimlane → becomes its child
-- [ ]  Hover connection arrows: click to clone-and-connect, drag to connect
-- [ ]  Drag from a shape's outline to another shape to connect; loose edges with free end points
-- [ ]  Drop a library shape on a hover arrow → insert and connect
-- [ ]  Edge editing: move end points (reconnect), drag/add/remove waypoints, clear waypoints, move edge label
-- [ ]  Connection points on shapes (fixed points) and their highlight
-- [ ]  Default style for new shapes and edges (set as default / clear default)
-- [ ]  New-diagram sheet (and gallery empty state): Blank + templates (flowchart, org chart, ER, class, mind map, kanban)
-- [ ]  Tests: connect/reconnect, waypoint add/remove, drop into container (parent change, coordinates), insert-and-connect, default styles
-- [ ]  UI test: create two shapes from the library and connect them
-
-## M6: Format inspector, arrange, layers
-
-Goal: style everything without touching the raw style string.
-
-- [ ]  `.inspector` with tabs that follow the selection (spec 3.5)
-- [ ]  Style tab: fill (color, gradient, none), stroke (color, width, pattern), opacity, rounded, shadow, quick-style swatches
-- [ ]  Text tab: font family, size, bold/italic/underline, color, horizontal/vertical alignment, position, wrap, spacing, label background
-- [ ]  Edge tab: line style, width, color, routing, start/end arrows and sizes
-- [ ]  Arrange tab: position, size, rotation, flip, z-order
-- [ ]  Diagram tab (no selection): background, grid size, page view, default edge style
-- [ ]  Multi-selection editing (mixed values shown as "—")
-- [ ]  Edit Style… sheet (raw style string)
-- [ ]  Arrange menu: to front/back, forward/backward, align ×6, distribute ×2
-- [ ]  Group / ungroup / remove from group; enter/exit group; collapse/expand containers
-- [ ]  Layers panel: add, rename, delete, reorder, show/hide, lock, move selection to layer
-- [ ]  Menu bar commands and shortcuts (spec 6.5, draw.io's where they clash with Sereia: ⌘⇧F = to front) wired to the same actions
-- [ ]  Tests: inspector edits → style keys, mixed values, group/ungroup positions, align/distribute, z-order, layer operations
-
-## M7: SVG and export
-
-- [ ]  Import `.svg`: draw.io SVG (`content` attribute) → editable; plain SVG → image cell (`data:image/svg+xml`, as draw.io does)
-- [ ]  Check whether `NSImage` draws SVG data on macOS 26; otherwise rasterize via off-screen `WKWebView` (Sereia pattern) and keep the SVG source
-- [ ]  Export `.drawio`: uncompressed by default, "Compressed" checkbox (default from Settings)
-- [ ]  Export SVG (vector, with embedded `<mxfile>` in `content`)
-- [ ]  Export PNG (1×/2×/3×, transparent or background, border)
-- [ ]  Export PDF (vector, Core Graphics)
-- [ ]  Export selection only or whole page
-- [ ]  Copy as image (⌘⇧C); drag selection out as PNG
-- [ ]  Check: exported SVG and compressed `.drawio` reopen in Disegno and in draw.io
-- [ ]  Tests: `content` extraction, plain SVG → image cell, exported SVG reparses to the same diagram, compressed `.drawio` export decompresses to the same model
-
-## M8: Polish
-
-- [ ]  Minimap (floating glass panel, drag to navigate)
-- [ ]  Find (⌘F) over labels
-- [ ]  Settings window (spec 6.4)
-- [ ]  Edit Data… for `<object>` cells (custom properties)
-- [ ]  Scratchpad / custom library from selection
-- [ ]  VoiceOver element per cell, Tab/⇧Tab cycling, labels on all controls
-- [ ]  Performance: 1,000-cell file at 60 fps pan/zoom, opens in under 1 s (profile with Instruments)
-- [ ]  Read `.drawio.png` (embedded XML in the PNG `tEXt` chunk) — later
-- [ ]  Final pass over the draw.io templates corpus for rendering fidelity
-
-## Optional / later (spec section 10)
-
-Automatic layouts (tree, circle, organic), line jumps, math labels, more shape libraries, printing, tooltips/links, placeholders, sketch style, `.vsdx` import, iPad.
-
-## Decisions
-
-See `spec.md` section 12.
-
-## Open questions
-
-See `spec.md` section 13: 1–14 answered, 15–17 open.

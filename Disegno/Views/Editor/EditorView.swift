@@ -45,6 +45,13 @@ struct EditorView: View {
                     .help("Show or Hide Shapes (⌥⌘S)")
             }
             ToolbarItem(placement: .primaryAction) {
+                if ClaudeIntegration.shared.isClientConnected {
+                    Button("Claude connected", systemImage: "sparkles") { ClaudeIntegration.shared.disconnect() }
+                        .help("Claude is connected. Click to disconnect.")
+                        .accessibilityIdentifier("claudeConnected")
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Button("Format", systemImage: "sidebar.right") { showsInspector.toggle() }
                     .help("Show or Hide the Format Panel (⌥⌘I)")
             }
@@ -239,6 +246,7 @@ struct EditorView: View {
         do {
             let opened = try DiagramSession(diagram: diagram, store: store)
             session = opened
+            OpenSessions.shared.register(opened)
             opened.undoManager = undoManager
             let opening = CanvasController(session: opened, palette: opened.background)
             opening.apply(AppSettings.load())
@@ -307,6 +315,7 @@ struct EditorView: View {
     /// Saves the diagram and its card picture, then returns to the gallery.
     private func close() {
         if let session {
+            OpenSessions.shared.unregister(session)
             do {
                 try session.flush()
                 diagram.thumbnail = ThumbnailService.png(for: session.file, palette: session.background, fitting: ThumbnailService.cardSize)

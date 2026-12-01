@@ -1,0 +1,5 @@
+<mxfile host="Disegno"><diagram id="kanban-card" name="Kanban Card"><mxGraphModel page="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="2" value="Task title" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;shadow=1;align=left;verticalAlign=top;spacing=12;spacingLeft=18;fontStyle=1;fontColor=#1F2D3D;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="200" height="90" as="geometry"/></mxCell>
+<mxCell id="3" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#4C9AFF;strokeColor=none;" vertex="1" parent="2"><mxGeometry x="0" y="0" width="6" height="90" as="geometry"/></mxCell>
+<mxCell id="4" value="tag" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#E3F0FF;strokeColor=none;fontSize=10;fontColor=#1D4F91;" vertex="1" parent="2"><mxGeometry x="18" y="60" width="48" height="20" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>

@@ -32,6 +32,10 @@ final class Diagram {
     var sourceBookmark: Data?
     var sourceFileName: String?
 
+    /// The look new shapes and edges start with ("Set as Default Style"), as style strings.
+    var defaultVertexStyle: String?
+    var defaultEdgeStyle: String?
+
     init(title: String, xml: String, background: CanvasBackground = .light, now: Date = .now) {
         self.title = title
         self.xmlData = Data(xml.utf8)

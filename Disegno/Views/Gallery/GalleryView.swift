@@ -15,6 +15,7 @@ struct GalleryView: View {
     @State private var sort = DiagramLibrary.Sort.modified
     @State private var showsList = false
     @State private var isImporting = false
+    @State private var showsNewSheet = false
     @State private var renaming: Diagram?
     @State private var newName = ""
     @State private var deleting: Diagram?
@@ -50,6 +51,12 @@ struct GalleryView: View {
         .dropDestination(for: URL.self) { urls, _ in
             importURLs(urls)
             return !urls.isEmpty
+        }
+        .sheet(isPresented: $showsNewSheet) {
+            NewDiagramSheet(palette: .systemDefault) { choice in
+                showsNewSheet = false
+                create(choice)
+            } onCancel: { showsNewSheet = false }
         }
         .focusedSceneValue(\.newDiagramAction, { newDiagram() })
         .focusedSceneValue(\.importAction, { isImporting = true })
@@ -188,8 +195,17 @@ struct GalleryView: View {
     }
 
     private func newDiagram() {
+        showsNewSheet = true
+    }
+
+    private func create(_ choice: NewDiagramChoice) {
         perform {
-            openDiagram = try store.create(background: .systemDefault)
+            switch choice {
+            case .blank:
+                openDiagram = try store.create(background: .systemDefault)
+            case .template(let template):
+                openDiagram = try store.create(title: template.title, file: template.file, background: .systemDefault)
+            }
         }
     }
 

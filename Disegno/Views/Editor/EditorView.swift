@@ -10,9 +10,18 @@ struct EditorView: View {
 
     @State private var session: DiagramSession?
     @State private var canvas = CanvasViewModel()
+    @State private var controller: CanvasController?
+    @Environment(\.undoManager) private var undoManager
     @State private var loadError: String?
     @State private var title = ""
     @State private var errorMessage: String?
+    @State private var showsLibrary = true
+    @State private var centerInsertions = 0
+    @State private var sections: [LibrarySection] = []
+    @State private var builtInPresets: [Preset] = []
+    @State private var showsInspector = false
+    @State private var inspectorTab = InspectorTab.diagram
+    private let presetStore = UserPresetStore.standard
 
     var body: some View {
         Group {
@@ -29,6 +38,14 @@ struct EditorView: View {
                 Button("Gallery", systemImage: "chevron.left") { close() }
                     .help("Back to the Gallery")
             }
+            ToolbarItem(placement: .navigation) {
+                Button("Shapes", systemImage: "sidebar.left") { showsLibrary.toggle() }
+                    .help("Show or Hide Shapes (⌥⌘S)")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Format", systemImage: "sidebar.right") { showsInspector.toggle() }
+                    .help("Show or Hide the Format Panel (⌥⌘I)")
+            }
             ToolbarItem(placement: .principal) {
                 TextField("Title", text: $title)
                     .textFieldStyle(.plain)
@@ -43,7 +60,11 @@ struct EditorView: View {
             do { try session?.flush() } catch { NSLog("Disegno: could not save on quit: \(error)") }
         }
         .focusedSceneValue(\.canvasModel, canvas)
+        .focusedSceneValue(\.canvasController, controller)
+        .onChange(of: undoManager, initial: true) { _, manager in session?.undoManager = manager }
         .focusedSceneValue(\.toggleGridAction, { session?.showsGrid.toggle() })
+        .focusedSceneValue(\.toggleInspectorAction, { showsInspector.toggle() })
+        .focusedSceneValue(\.showLayersAction, { inspectorTab = .layers; showsInspector = true })
         .focusedSceneValue(\.saveBackAction, SourceFileService.hasSource(diagram) ? { saveBack() } : nil)
         .focusedSceneValue(\.saveNewVersionAction, { saveNewVersion() })
         .alert("Could not save", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
@@ -53,10 +74,46 @@ struct EditorView: View {
 
     @ViewBuilder
     private func content(_ session: DiagramSession) -> some View {
-        let background = session.background
+        HStack(spacing: 0) {
+            if showsLibrary {
+                ShapeLibraryView(
+                    sections: sections, palette: session.background, onInsert: { insertAtCenter($0) },
+                    onRenamePreset: { item, name in renamePreset(item, to: name) },
+                    onDeletePreset: { item in deletePreset(item) }
+                )
+                Divider()
+            }
+            canvasArea(session)
+        }
+        .onChange(of: session.currentPageID) { fitCurrentPage(session) }
+        .onChange(of: session.background) { _, background in controller?.palette = background }
+        .focusedSceneValue(\.toggleLibraryAction, { showsLibrary.toggle() })
+        .inspector(isPresented: $showsInspector) {
+            if let controller {
+                InspectorView(controller: controller, tab: $inspectorTab)
+                    .inspectorColumnWidth(min: 260, ideal: 300, max: 420)
+            }
+        }
+        .sheet(item: Binding(get: { controller?.request }, set: { controller?.request = $0 })) { request in
+            switch request {
+            case .editStyle:
+                EditStyleSheet(text: controller?.rawStyle ?? "") { controller?.setRawStyle($0) }
+            case .savePreset:
+                SavePresetSheet { savePreset(named: $0) }
+            }
+        }
+    }
+
+    private func canvasArea(_ session: DiagramSession) -> some View {
         ZStack {
-            CanvasView(model: canvas, page: session.currentPage, palette: background, showsGrid: session.showsGrid)
+            if let controller {
+                CanvasView(model: canvas, controller: controller, showsGrid: session.showsGrid) { id, point in
+                    guard let item = sections.lazy.flatMap(\.items).first(where: { $0.id == id }) else { return false }
+                    controller.insert(item, at: point)
+                    return true
+                }
                 .ignoresSafeArea()
+            }
 
             VStack {
                 BackgroundPicker(
@@ -72,7 +129,15 @@ struct EditorView: View {
                 PageTabBar(session: session)
             }
         }
-        .onChange(of: session.currentPageID) { fitCurrentPage(session) }
+    }
+
+    /// A click on a library item adds it in the middle of what is on screen.
+    private func insertAtCenter(_ item: LibraryItem) {
+        let rect = canvas.visibleDiagramRect
+        // Successive clicks step down and to the right, so new items do not pile up on one spot.
+        let step = CGFloat(centerInsertions % 6) * 40 / max(canvas.transform.scale, 0.01)
+        centerInsertions += 1
+        controller?.insert(item, at: CGPoint(x: rect.midX + step, y: rect.midY + step))
     }
 
     private func rename() {
@@ -84,11 +149,48 @@ struct EditorView: View {
         title = diagram.title
     }
 
+    // MARK: My Presets
+
+    private func reloadSections() {
+        sections = ShapeCatalog.sections(presets: builtInPresets, userPresets: presetStore.presets())
+    }
+
+    private func savePreset(named name: String) {
+        do {
+            _ = try controller?.saveSelectionAsPreset(named: name, in: presetStore)
+            reloadSections()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func renamePreset(_ item: LibraryItem, to name: String) {
+        do {
+            try presetStore.rename(item.id, to: name)
+            reloadSections()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func deletePreset(_ item: LibraryItem) {
+        do {
+            try presetStore.delete(item.id)
+            reloadSections()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     private func open() {
+        builtInPresets = PresetLibrary.builtIn()
+        reloadSections()
         title = diagram.title
         do {
             let opened = try DiagramSession(diagram: diagram, store: store)
             session = opened
+            opened.undoManager = undoManager
+            controller = CanvasController(session: opened, palette: opened.background)
             canvas.onChange = { [weak opened] transform in opened?.saveView(transform) }
             canvas.setContent(contentBounds(of: opened), savedView: diagram.savedView)
         } catch {

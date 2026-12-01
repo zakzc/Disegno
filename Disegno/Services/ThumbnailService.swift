@@ -11,7 +11,7 @@ enum ThumbnailService {
         guard let page = file.pages.first else { return nil }
         let renderer = DiagramRenderer(page: page, palette: palette)
         let content = renderer.contentBounds()
-        guard !content.isEmpty, box.width > 0, box.height > 0 else { return nil }
+        guard content.width > 0 || content.height > 0, box.width > 0, box.height > 0 else { return nil }
         // The padding is in diagram units (see `bitmap`), so it is part of the area being scaled.
         let scale = min(box.width / (content.width + 2 * padding), box.height / (content.height + 2 * padding), 1)
         guard scale > 0, let bitmap = renderer.bitmap(scale: scale, padding: padding) else { return nil }

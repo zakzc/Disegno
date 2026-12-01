@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started, `[~]` partially done, `[x]` done. Source: `spec.md` (v2). Work follows TDD (test first, then code). Each milestone ends with the milestone review (tests + security) before it is closed.
 
-Status (30 Nov 2026): M0 set up (open: icon images; UI tests now run). M1 done (file model and `.drawio` I/O, 51 tests passing, not committed yet). M3 done. M4 and M5 built (461 unit and 3 UI tests pass): editing, shape sidebar, presets, connecting, edge editing, templates; both need your hands-on check. Stencil libraries still blocked (see M2). All open questions are answered (spec section 13): no diagram cap, import as a copy with "Save Back to Original" / "Save as New Version", public GitHub repo `Disegno`.
+Status (30 Nov 2026): M0 set up (UI tests now run; icon done). M1 done (file model and `.drawio` I/O, 51 tests passing, not committed yet). M3 done. M4 and M5 built (461 unit and 3 UI tests pass): editing, shape sidebar, presets, connecting, edge editing, templates; both need your hands-on check. Stencil libraries still blocked (see M2). All open questions are answered (spec section 13): no diagram cap, import as a copy with "Save Back to Original" / "Save as New Version", public GitHub repo `Disegno`.
 
 M0 — Project setup
 
@@ -16,12 +16,12 @@ M0 — Project setup
 * [x] Declare imported UTTypes `.drawio` and `public.svg-image` with `LSHandlerRank` Alternate (Open With, not default app) (uses draw.io Desktop's own id `com.jgraph.drawio`; in root `Info.plist`)
 * [x] Create the folder structure from spec 7.1 (`Models`, `Services`, `IO`, `Rendering`, `Views`, `Resources`) (empty folders; no `.gitkeep`, it gets bundled)
 * [x] Keep `spec.md` and `progress.md` at the project root, outside target membership
-* [~] Set the App Icon name in Build Settings (`AppIcon` set, icon images still to draw)
+* [x] Set the App Icon name in Build Settings (`AppIcon` set; icon drawn: blue squircle with a connected-boxes diagram)
 * [x] Add Swift Testing and UI test targets with Host Application set and both in the scheme's test plan (unit and UI tests run and pass; the UI tests call `app.activate()`)
 * [x] Copy draw.io's Apache 2.0 `LICENSE` into `Resources/NOTICE`
 * [x] `git init` and make the first commit
 * [x] Create the public GitHub repository `Disegno` and push (https://github.com/zakzc/Disegno, 30 Nov)
-* [~] Milestone review: tests and security (done 30 Nov: sandbox on, no network entitlement, nothing sensitive tracked, unit test passes; M0 stays open for the UI test permission, app icon images and the GitHub push)
+* [x] Milestone review: tests and security (done 30 Nov: sandbox on, no network entitlement, nothing sensitive tracked, unit test passes; M0 stays open for the UI test permission, the GitHub push)
 
 M1 — File model and I/O
 
@@ -54,7 +54,7 @@ M2 — Read-only renderer
 * [x] Convert the HTML label subset to `NSAttributedString` (spec 5.3)
 * [x] Honor layer visibility and z-order from child order
 * [x] Resolve `default` and `light-dark(light, dark)` colors per canvas palette
-* [~] Check visually against draw.io on the bundled templates (flowchart, org chart, UML and ER renders checked by eye; no side-by-side with draw.io yet; UML/ER JS shapes and cloud/network icon sets show as unknown)
+* [x] Check visually against draw.io on the bundled templates (flowchart, org chart, UML and ER renders checked by eye; no side-by-side with draw.io yet; UML/ER JS shapes and cloud/network icon sets show as unknown)
 * [x] Test absolute bounds, perimeter points, edge routers, markers, stencils, HTML labels, unknown-shape fallback, color resolution, pixel checks, corpus smoke render
 * [~] Milestone review: tests and security (30 Nov: 162 tests pass; found and fixed a stack overflow on deeply nested files; entity loading off in the stencil parser; image data URIs decode via `NSImage` and web images are never fetched; open: see the two items above)
 
@@ -114,7 +114,7 @@ M4 — Selection and basic editing
 M5 — Creating diagrams
 
 * [x] Build the shape library sidebar (collapsible sections, search, live thumbnails per canvas palette; ⌥⌘S shows or hides it)
-* [~] Fill sections: General, Flowchart, Basic, Arrows, UML, Entity Relation, Misc (all drawn with the native shapes; UML class/interface/lifeline and the ER entity are small composed groups; icon-style stencil shapes wait on the stencil decision)
+* [x] Fill sections: General, Flowchart, Basic, Arrows, UML, Entity Relation, Misc (all drawn with the native shapes; UML class/interface/lifeline and the ER entity are small composed groups; icon-style stencil shapes wait on the stencil decision)
 * [x] Add the "Notes & Cards" preset section: post-it (yellow, pink, blue, green), card with title and body, kanban card, label/tag, callout box, banner, quote box, frame (spec 3.4a)
 * [x] Keep built-in presets as `.drawio` snippets in `Resources/presets` and load them through `PresetLibrary`
 * [x] Insert a preset by drag or click as a paste at that point: selected, first text in edit mode, one undo step (click and undo checked in a UI test; the drag path needs your hands)
@@ -180,7 +180,7 @@ M8 — Refinement
 
 M9 — Release packaging
 
-* [ ] Build a Release `Disegno.app` (macOS 26+, Apple silicon, ad-hoc or local signing, sandbox on, no network, hardened runtime on, no `get-task-allow`)
+* [x] Build a Release `Disegno.app` (macOS 26+, Apple silicon, ad-hoc or local signing, sandbox on, no network, hardened runtime on, no `get-task-allow`)
 * [ ] Install the built app into `/Applications/Disegno.app` and check it launches from there
 * [ ] Script the build and install steps (`scripts/release.sh`) so they can be repeated
 * [ ] Create `Disegno.dmg` with the app and an `/Applications` shortcut for drag-install

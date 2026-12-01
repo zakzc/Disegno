@@ -9,7 +9,7 @@ enum ImportError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .unsupportedType(let name):
-            "“\(name)” was not imported: only .drawio, .xml and .svg files can be opened."
+            "“\(name)” was not imported: only .drawio, .xml, .svg and .drawio.png files can be opened."
         case .tooLarge(let name, let limit):
             "“\(name)” was not imported: it is larger than \(limit) MB."
         case .invalid(let name, let reason):
@@ -39,7 +39,7 @@ struct ImportService {
     ) throws -> ImportOutcome {
         let name = fileName as NSString
         let kind = name.pathExtension.lowercased()
-        guard ["drawio", "xml", "svg"].contains(kind) else {
+        guard ["drawio", "xml", "svg", "png"].contains(kind) else {
             throw ImportError.unsupportedType(fileName: fileName)
         }
         guard data.count <= maxBytes else {
@@ -49,7 +49,10 @@ struct ImportService {
         // Everything that can fail happens before the library is touched.
         let result: DrawioReadResult
         do {
-            if kind == "svg" {
+            if kind == "png" {
+                guard let content = PNGImport.drawioContent(in: data) else { throw DrawioError.notDrawio }
+                result = try DrawioReader.read(content)
+            } else if kind == "svg" {
                 if let content = SVGImport.drawioContent(in: data) {
                     result = try DrawioReader.read(content)
                 } else if let file = SVGImport.imageFile(from: data, title: name.deletingPathExtension) {
@@ -64,12 +67,21 @@ struct ImportService {
             throw ImportError.invalid(fileName: fileName, reason: Self.reason(for: error))
         }
 
-        let diagram = try store.create(title: name.deletingPathExtension, file: result.file, background: background)
+        let diagram = try store.create(title: Self.title(of: fileName), file: result.file, background: background)
         diagram.sourceFileName = fileName
         diagram.sourceBookmark = bookmark
         try store.context.save()
         return ImportOutcome(diagram: diagram, warnings: result.warnings)
     }
+
+    /// The file name without its extensions (`a.drawio.png` → `a`).
+    private static func title(of fileName: String) -> String {
+        var title = (fileName as NSString).deletingPathExtension
+        if kind(of: title) == "drawio" { title = (title as NSString).deletingPathExtension }
+        return title
+    }
+
+    private static func kind(of name: String) -> String { (name as NSString).pathExtension.lowercased() }
 
     private static func reason(for error: Error) -> String {
         switch error {

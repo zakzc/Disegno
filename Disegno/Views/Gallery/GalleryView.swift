@@ -22,7 +22,7 @@ struct GalleryView: View {
     @State private var confirmEmptyTrash = false
     @State private var errorMessage: String?
 
-    private static let importTypes: [UTType] = [UTType("com.jgraph.drawio"), .xml, .svg].compactMap { $0 }
+    private static let importTypes: [UTType] = [UTType("com.jgraph.drawio"), .xml, .svg, .png].compactMap { $0 }
 
     private var shown: [Diagram] {
         DiagramLibrary.items(diagrams, section: section, search: search, sort: sort)
@@ -202,9 +202,9 @@ struct GalleryView: View {
         perform {
             switch choice {
             case .blank:
-                openDiagram = try store.create(background: .systemDefault)
+                openDiagram = try store.createBlank(settings: AppSettings.load(), systemPalette: .systemDefault)
             case .template(let template):
-                openDiagram = try store.create(title: template.title, file: template.file, background: .systemDefault)
+                openDiagram = try store.create(title: template.title, file: template.file, background: AppSettings.load().defaultPalette ?? .systemDefault)
             }
         }
     }

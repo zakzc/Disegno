@@ -21,6 +21,7 @@ struct EditorView: View {
     @State private var builtInPresets: [Preset] = []
     @State private var showsInspector = false
     @State private var showsExport = false
+    @State private var showsMinimap = false
     @State private var inspectorTab = InspectorTab.diagram
     private let presetStore = UserPresetStore.standard
 
@@ -57,6 +58,9 @@ struct EditorView: View {
         }
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .task { open() }
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+            controller?.apply(AppSettings.load())
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             do { try session?.flush() } catch { NSLog("Disegno: could not save on quit: \(error)") }
         }
@@ -67,6 +71,7 @@ struct EditorView: View {
         .focusedSceneValue(\.exportAction, { showsExport = true })
         .focusedSceneValue(\.copyAsImageAction, { copyAsImage() })
         .focusedSceneValue(\.toggleInspectorAction, { showsInspector.toggle() })
+        .focusedSceneValue(\.toggleMinimapAction, { showsMinimap.toggle() })
         .focusedSceneValue(\.showLayersAction, { inspectorTab = .layers; showsInspector = true })
         .focusedSceneValue(\.saveBackAction, SourceFileService.hasSource(diagram) ? { saveBack() } : nil)
         .focusedSceneValue(\.saveNewVersionAction, { saveNewVersion() })
@@ -104,6 +109,8 @@ struct EditorView: View {
             switch request {
             case .editStyle:
                 EditStyleSheet(text: controller?.rawStyle ?? "") { controller?.setRawStyle($0) }
+            case .editData:
+                EditDataSheet(properties: controller?.dataProperties ?? []) { controller?.setData($0) }
             case .savePreset:
                 SavePresetSheet { savePreset(named: $0) }
             }
@@ -127,8 +134,14 @@ struct EditorView: View {
                     showsGrid: Binding(get: { session.showsGrid }, set: { session.showsGrid = $0 })
                 )
                 .padding(.top, 8)
+                if let controller, controller.showsFind {
+                    FindBar(controller: controller).padding(.top, 4)
+                }
                 Spacer()
-                HStack {
+                HStack(alignment: .bottom) {
+                    if showsMinimap, let controller {
+                        MinimapView(session: session, canvas: canvas, palette: controller.palette).padding(16)
+                    }
                     Spacer()
                     ZoomControls(model: canvas).padding(16)
                 }
@@ -227,7 +240,10 @@ struct EditorView: View {
             let opened = try DiagramSession(diagram: diagram, store: store)
             session = opened
             opened.undoManager = undoManager
-            controller = CanvasController(session: opened, palette: opened.background)
+            let opening = CanvasController(session: opened, palette: opened.background)
+            opening.apply(AppSettings.load())
+            opening.onReveal = { [canvas] rect in canvas.reveal(rect) }
+            controller = opening
             canvas.onChange = { [weak opened] transform in opened?.saveView(transform) }
             canvas.setContent(contentBounds(of: opened), savedView: diagram.savedView)
         } catch {

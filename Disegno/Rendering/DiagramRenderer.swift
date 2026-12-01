@@ -8,6 +8,19 @@ struct DiagramRenderer {
     let library: StencilLibrary
     private let routes: [String: RoutedEdge]
 
+    /// What drawing and hit testing need to know about each visible cell, in drawing order (back to front),
+    /// worked out once so a frame or a pointer move does not walk the model again.
+    struct Entry {
+        let id: String
+        let isEdge: Bool
+        /// Shape bounds, or the box around an edge's route.
+        let box: CGRect
+        let isLocked: Bool
+        /// A rotated shape reaches outside its bounds, so it cannot be skipped by its box.
+        let isRotated: Bool
+    }
+    private(set) var entries: [Entry] = []
+
     init(page: DiagramPage, palette: CanvasBackground, library: StencilLibrary = .shared) {
         self.page = page
         self.palette = palette
@@ -17,6 +30,23 @@ struct DiagramRenderer {
             if let route = EdgeRouter.route(cell, in: page.model) { routes[id] = route }
         }
         self.routes = routes
+        self.entries = buildEntries()
+    }
+
+    private func buildEntries() -> [Entry] {
+        var result: [Entry] = []
+        result.reserveCapacity(model.cells.count)
+        for id in model.drawOrder() where model.isVisible(id) {
+            guard let cell = model.cells[id] else { continue }
+            if cell.kind == .edge {
+                guard let route = routes[id], let first = route.points.first else { continue }
+                let box = route.points.dropFirst().reduce(CGRect(origin: first, size: .zero)) { $0.union(CGRect(origin: $1, size: .zero)) }
+                result.append(Entry(id: id, isEdge: true, box: box, isLocked: model.isLocked(id), isRotated: false))
+            } else if cell.kind == .vertex || cell.kind == .other, let box = bounds(of: id) {
+                result.append(Entry(id: id, isEdge: false, box: box, isLocked: model.isLocked(id), isRotated: cell.style.number("rotation", 0) != 0))
+            }
+        }
+        return result
     }
 
     var model: GraphModel { page.model }
@@ -28,15 +58,7 @@ struct DiagramRenderer {
     /// The area covered by all visible shapes and edges; `.zero` for an empty diagram.
     func contentBounds() -> CGRect {
         var result = CGRect.null
-        for id in model.drawOrder() where model.isVisible(id) {
-            guard let cell = model.cells[id] else { continue }
-            if cell.kind == .edge {
-                guard let route = routes[id] else { continue }
-                for point in route.points { result = result.union(CGRect(origin: point, size: .zero)) }
-            } else if let bounds = bounds(of: id) {
-                result = result.union(bounds)
-            }
-        }
+        for entry in entries { result = result.union(entry.box) }
         return result.isNull ? .zero : result
     }
 
@@ -61,16 +83,19 @@ struct DiagramRenderer {
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
         defer { NSGraphicsContext.restoreGraphicsState() }
 
-        for id in model.drawOrder() where model.isVisible(id) {
-            guard let cell = model.cells[id] else { continue }
-            if cell.kind == .edge {
+        for entry in entries {
+            if let visibleRect, !entry.box.insetBy(dx: -60, dy: -60).intersects(visibleRect) { continue }
+            guard let cell = model.cells[entry.id] else { continue }
+            if entry.isEdge {
                 drawEdge(cell, in: context, visibleRect: visibleRect)
-            } else if cell.kind == .vertex || cell.kind == .other, let bounds = bounds(of: id) {
-                if let visibleRect, !bounds.insetBy(dx: -60, dy: -60).intersects(visibleRect) { continue }
-                drawVertex(cell, bounds: bounds, in: context)
+            } else {
+                drawVertex(cell, bounds: entry.box, in: context)
             }
         }
     }
+
+    /// Labels whose text would be smaller than this many screen points are not drawn.
+    static let smallestLabelOnScreen: CGFloat = 3
 
     // MARK: Vertices
 
@@ -258,6 +283,9 @@ struct DiagramRenderer {
 
     private func drawLabel(_ cell: Cell, geometry: ShapeGeometry, bounds: CGRect, in context: CGContext) {
         guard LabelRenderer.text(of: cell) != nil else { return }
+        // Text smaller than a few pixels on screen is a smudge: skip laying it out when zoomed far out.
+        let ctm = context.ctm
+        guard cell.style.number("fontSize", 12) * hypot(ctm.a, ctm.b) >= Self.smallestLabelOnScreen else { return }
         guard let header = geometry.headerHeight else {
             if cell.style["horizontal"] == "0" {
                 // `horizontal=0` turns the label a quarter turn, whatever the shape.

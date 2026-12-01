@@ -140,4 +140,43 @@ final class DisegnoUITests: XCTestCase {
         app.buttons["Cancel"].firstMatch.click()
         XCTAssertTrue(app.buttons["Gallery"].firstMatch.waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testFindOpensTypesAndCloses() {
+        let app = launch()
+        let create = app.buttons["New Diagram"].firstMatch
+        XCTAssertTrue(create.waitForExistence(timeout: 5))
+        create.click()
+        let blank = app.buttons["template-blank"].firstMatch
+        XCTAssertTrue(blank.waitForExistence(timeout: 5))
+        blank.click()
+        let rectangle = app.buttons["Rectangle"].firstMatch
+        XCTAssertTrue(rectangle.waitForExistence(timeout: 5))
+        rectangle.click()
+
+        app.typeKey("f", modifierFlags: .command)
+        let field = app.textFields["findField"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("nothing like this")
+        XCTAssertTrue(app.staticTexts["No matches"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["Close Find"].firstMatch.click()
+        XCTAssertFalse(field.waitForExistence(timeout: 1))
+    }
+
+    @MainActor
+    func testTheMinimapTogglesFromTheMenu() {
+        let app = launch()
+        let create = app.buttons["New Diagram"].firstMatch
+        XCTAssertTrue(create.waitForExistence(timeout: 5))
+        create.click()
+        let blank = app.buttons["template-blank"].firstMatch
+        XCTAssertTrue(blank.waitForExistence(timeout: 5))
+        blank.click()
+        XCTAssertTrue(app.buttons["Rectangle"].firstMatch.waitForExistence(timeout: 5))
+
+        app.typeKey("o", modifierFlags: [.command, .shift])
+        XCTAssertTrue(app.descendants(matching: .any)["Minimap"].firstMatch.waitForExistence(timeout: 5))
+        app.typeKey("o", modifierFlags: [.command, .shift])
+        XCTAssertFalse(app.descendants(matching: .any)["Minimap"].firstMatch.waitForExistence(timeout: 1))
+    }
 }

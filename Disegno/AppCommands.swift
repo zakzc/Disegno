@@ -12,6 +12,7 @@ struct AppCommands: Commands {
     @FocusedValue(\.copyAsImageAction) private var copyAsImage
     @FocusedValue(\.toggleInspectorAction) private var toggleInspector
     @FocusedValue(\.showLayersAction) private var showLayers
+    @FocusedValue(\.toggleMinimapAction) private var toggleMinimap
     @FocusedValue(\.saveBackAction) private var saveBack
     @FocusedValue(\.saveNewVersionAction) private var saveNewVersion
 
@@ -45,6 +46,10 @@ struct AppCommands: Commands {
                 .disabled(editor == nil)
             Button("Select Edges") { editor?.selectEdges() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(editor == nil)
+            Divider()
+            Button("Find…") { editor?.showsFind = true }
+                .keyboardShortcut("f")
                 .disabled(editor == nil)
             Divider()
             Button("Set as Default Style") { editor?.setSelectionAsDefaultStyle() }
@@ -91,6 +96,9 @@ struct AppCommands: Commands {
             Button("Edit Style…") { editor?.request = .editStyle }
                 .keyboardShortcut("e", modifiers: [.command, .option])
                 .disabled(editor?.rawStyle == nil)
+            Button("Edit Data…") { editor?.request = .editData }
+                .keyboardShortcut("m", modifiers: [.command, .shift])
+                .disabled(editor?.dataProperties == nil)
         }
         CommandGroup(after: .toolbar) {
             Divider()
@@ -118,6 +126,9 @@ struct AppCommands: Commands {
             Button("Show Layers") { showLayers?() }
                 .keyboardShortcut("l", modifiers: [.command, .shift])
                 .disabled(showLayers == nil)
+            Button("Show or Hide Minimap") { toggleMinimap?() }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
+                .disabled(toggleMinimap == nil)
             Button("Toggle Grid") { toggleGrid?() }
                 .keyboardShortcut("g", modifiers: [.command, .shift])
                 .disabled(toggleGrid == nil)

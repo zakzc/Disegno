@@ -11,6 +11,26 @@ enum ColorResolver {
     /// A missing or unreadable value gives the role's default for the palette.
     static func resolve(_ value: String?, role: Role, palette: CanvasBackground) -> CGColor? {
         guard let value else { return defaultColor(role, palette) }
+        // Diagrams repeat a few colors across thousands of cells, so the parsed result is remembered.
+        let key = "\(role)|\(palette.rawValue)|\(value)" as NSString
+        if let hit = cache.object(forKey: key) { return hit.color }
+        let color = parse(value, role: role, palette: palette)
+        cache.setObject(Resolved(color), forKey: key)
+        return color
+    }
+
+    /// Holds a resolved color, which may be "draw nothing".
+    private final class Resolved {
+        let color: CGColor?
+        init(_ color: CGColor?) { self.color = color }
+    }
+    private nonisolated(unsafe) static let cache: NSCache<NSString, Resolved> = {
+        let cache = NSCache<NSString, Resolved>()
+        cache.countLimit = 2_000
+        return cache
+    }()
+
+    private static func parse(_ value: String, role: Role, palette: CanvasBackground) -> CGColor? {
         let text = value.trimmingCharacters(in: .whitespaces)
 
         switch text.lowercased() {

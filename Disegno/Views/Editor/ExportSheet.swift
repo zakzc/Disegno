@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Asks how to export: format and its options. The file name and place come from the save panel afterwards.
 struct ExportSheet: View {
-    @State var options = ExportOptions()
+    @State var options = AppSettings.load().exportOptions
     let hasSelection: Bool
     let onExport: (ExportOptions) -> Void
     @Environment(\.dismiss) private var dismiss

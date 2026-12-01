@@ -167,16 +167,16 @@ M7 — SVG and export
 
 M8 — Refinement
 
-* [ ] Add the minimap (floating glass panel, drag to navigate)
-* [ ] Add Find (⌘F) over labels
-* [ ] Add the Settings window (spec 6.4)
-* [ ] Add Edit Data… for `<object>` cells
+* [x] Add the minimap (floating glass panel, drag to navigate) (`MinimapView`, `MinimapGeometry`; ⇧⌘O toggles it)
+* [x] Add Find (⌘F) over labels (`GraphModel.find`, `FindBar`; matches labels and custom property values, Return/arrows step, view scrolls to the match)
+* [x] Add the Settings window (spec 6.4) (`AppSettings`, `SettingsView`: palette, grid, page view, default font, snapping, hover arrows, export defaults; applies to new diagrams and open editors)
+* [x] Add Edit Data… for `<object>` cells (`DataCommands`, `EditDataSheet`, ⇧⌘M; names are validated before they reach the XML)
 * [x] Scratchpad / custom library from selection (moved to M6 as My Presets)
-* [ ] Add accessibility: VoiceOver element per cell, Tab/⇧Tab cycling, control labels
-* [ ] Meet performance targets (1,000 cells at 60 fps, opens in under 1 s; profile with Instruments)
-* [ ] Read `.drawio.png` (embedded XML in `tEXt` chunk)
-* [ ] Final rendering fidelity pass over the template corpus
-* [ ] Milestone review: tests and security
+* [~] Add accessibility: VoiceOver element per cell, Tab/⇧Tab cycling, control labels (`AccessibilityDescriber`, `CanvasNSView.accessibilityChildren`, Tab cycling tested; not yet checked by hand with VoiceOver)
+* [~] Meet performance targets (1,000 cells at 60 fps, opens in under 1 s; profile with Instruments) (open 0.08 s, hit test 0.2 ms, a 100% view 10 ms; everything zoomed out at once is about 28 ms, 35 fps; not profiled in Instruments)
+* [x] Read `.drawio.png` (embedded XML in `tEXt` chunk) (`PNGImport`; also reads uncompressed `iTXt`; Import accepts `.png`)
+* [~] Final rendering fidelity pass over the template corpus (every bundled template and preset loads cleanly and uses known shapes; `shape=table` added; no side-by-side check against draw.io)
+* [~] Milestone review: tests and security (tests done; security review below, hands-on checks by the user still open)
 
 M9 — Release packaging
 

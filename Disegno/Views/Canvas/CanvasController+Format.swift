@@ -125,3 +125,40 @@ extension CanvasController {
         return try store.save(name: name, xml: xml)
     }
 }
+
+// MARK: Edit Data
+
+extension CanvasController {
+    /// The custom properties of the one selected cell, for Edit Data…; `nil` unless exactly one cell is selected.
+    var dataProperties: [DataProperty]? {
+        guard let id = singleEditableSelection, let cell = model.cells[id] else { return nil }
+        return DataCommands.properties(of: cell)
+    }
+
+    func setData(_ properties: [DataProperty]) {
+        guard let id = singleEditableSelection, let cell = model.cells[id] else { return }
+        let label: String, tag: String
+        switch cell.value {
+        case .text(let text): (label, tag) = (text, "object")
+        case .object(let existingTag, let existingLabel, _): (label, tag) = (existingLabel, existingTag)
+        }
+        perform(DataCommands.setProperties(properties, for: id, label: label, tag: tag), "Edit Data")
+    }
+
+    private var singleEditableSelection: String? {
+        guard selection.count == 1, let id = selection.first, let cell = model.cells[id],
+              cell.kind == .vertex || cell.kind == .edge else { return nil }
+        return id
+    }
+}
+
+// MARK: Settings
+
+extension CanvasController {
+    /// Takes the editing preferences from the Settings window.
+    func apply(_ settings: AppSettings) {
+        snapsToGrid = settings.snapsToGrid
+        snapsToGuides = settings.snapsToGuides
+        showsConnectionArrows = settings.connectionArrows
+    }
+}

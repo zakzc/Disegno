@@ -8,15 +8,14 @@ extension DiagramRenderer {
     /// The topmost visible cell at `point` (page coordinates). `tolerance` is how far from a line or
     /// outline still counts as a hit, in page units (pass a few screen points divided by the zoom).
     func hitTest(_ point: CGPoint, tolerance: CGFloat = 3) -> String? {
-        for id in model.drawOrder().reversed() where model.isVisible(id) && !model.isLocked(id) {
-            guard let cell = model.cells[id] else { continue }
-            switch cell.kind {
-            case .edge:
-                if let route = route(of: id), distance(from: point, toPolyline: route.points) <= tolerance { return id }
-            case .vertex, .other:
-                if let bounds = bounds(of: id), hits(cell, bounds: bounds, point: point, tolerance: tolerance) { return id }
-            case .root, .layer:
-                continue
+        for entry in entries.reversed() where !entry.isLocked {
+            // Far from the shape or line: no need to look at it closely.
+            if !entry.isRotated, !entry.box.insetBy(dx: -tolerance, dy: -tolerance).contains(point) { continue }
+            guard let cell = model.cells[entry.id] else { continue }
+            if entry.isEdge {
+                if let route = route(of: entry.id), distance(from: point, toPolyline: route.points) <= tolerance { return entry.id }
+            } else if hits(cell, bounds: entry.box, point: point, tolerance: tolerance) {
+                return entry.id
             }
         }
         return nil
@@ -137,9 +136,9 @@ extension DiagramRenderer {
     /// The innermost visible container at `point`, ignoring `excluded` cells and everything inside them
     /// (a shape cannot be dropped into itself).
     func containerAt(_ point: CGPoint, excluding excluded: Set<String> = []) -> String? {
-        for id in model.drawOrder().reversed() where model.isVisible(id) && !model.isLocked(id) {
-            guard let cell = model.cells[id], cell.kind == .vertex, Self.isContainer(cell.style),
-                  !excluded.contains(id), let bounds = bounds(of: id), bounds.contains(point) else { continue }
+        for entry in entries.reversed() where !entry.isLocked && !entry.isEdge && entry.box.contains(point) {
+            let id = entry.id
+            guard let cell = model.cells[id], cell.kind == .vertex, Self.isContainer(cell.style), !excluded.contains(id) else { continue }
             var inside = false
             var ancestor = cell.parent
             var steps = 0

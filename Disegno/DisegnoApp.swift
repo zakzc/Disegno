@@ -28,5 +28,6 @@ struct DisegnoApp: App {
             }
         }
         .commands { AppCommands() }
+        Settings { SettingsView() }
     }
 }

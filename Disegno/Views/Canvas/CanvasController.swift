@@ -33,7 +33,7 @@ struct ConnectionPreview: Equatable, Sendable {
 
 /// Something the editor window should show on the controller's behalf (a menu item or context menu asked for it).
 enum EditorRequest: Identifiable, Equatable {
-    case editStyle, savePreset
+    case editStyle, savePreset, editData
     var id: Self { self }
 }
 
@@ -48,9 +48,19 @@ final class CanvasController {
     var scale: CGFloat = 1
     var snapsToGrid = true
     var snapsToGuides = true
+    /// Whether hovering a shape shows its connection arrows.
+    var showsConnectionArrows = true
     /// The layer new shapes and pastes go to, if the user picked one.
     var activeLayerID: String?
     var request: EditorRequest?
+
+    // Find (see `CanvasController+Find`).
+    var showsFind = false
+    var findQuery = ""
+    var findMatches: [String] = []
+    var findIndex: Int?
+    /// Asks the canvas to scroll a diagram rectangle into view.
+    @ObservationIgnored var onReveal: ((CGRect) -> Void)?
 
     private(set) var rubberBand: CGRect?
     private(set) var guides: [GuideLine] = []
@@ -170,7 +180,8 @@ final class CanvasController {
     }
 
     private func arrow(at point: CGPoint, around bounds: CGRect) -> ConnectionSide? {
-        ConnectionSide.allCases.first { arrowZone($0, around: bounds).contains(point) }
+        guard showsConnectionArrows else { return nil }
+        return ConnectionSide.allCases.first { arrowZone($0, around: bounds).contains(point) }
     }
 
     // MARK: Mouse
@@ -368,7 +379,7 @@ final class CanvasController {
             beginLabelEditing(id)
             return true
         case .tab:
-            return false
+            return editingLabel == nil && selectNeighbor(forward: !modifiers.contains(.shift))
         case .character(let text):
             return command(text.lowercased(), modifiers: modifiers)
         }

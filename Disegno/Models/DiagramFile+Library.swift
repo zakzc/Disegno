@@ -35,13 +35,9 @@ extension DiagramFile {
         for page in pages {
             parts.append(page.name)
             for id in page.model.drawOrder() {
-                guard let cell = page.model.cells[id], let text = LabelRenderer.text(of: cell) else { continue }
-                if cell.style.flag("html") {
-                    let font = LabelFont(name: "Helvetica", size: 12, bold: false, italic: false, underline: false, strikethrough: false)
-                    parts.append(HTMLLabel.attributedString(from: text, base: font, color: .black).string)
-                } else {
-                    parts.append(text)
-                }
+                guard let cell = page.model.cells[id] else { continue }
+                let text = page.model.plainLabel(of: cell)
+                if !text.isEmpty { parts.append(text) }
             }
         }
         return parts.joined(separator: "\n")

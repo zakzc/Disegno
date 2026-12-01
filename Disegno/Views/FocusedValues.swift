@@ -10,6 +10,7 @@ extension FocusedValues {
     @Entry var exportAction: (() -> Void)?
     @Entry var copyAsImageAction: (() -> Void)?
     @Entry var toggleInspectorAction: (() -> Void)?
+    @Entry var toggleMinimapAction: (() -> Void)?
     @Entry var showLayersAction: (() -> Void)?
     @Entry var saveBackAction: (() -> Void)?
     @Entry var saveNewVersionAction: (() -> Void)?

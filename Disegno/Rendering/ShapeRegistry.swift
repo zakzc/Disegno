@@ -32,7 +32,7 @@ enum ShapeRegistry {
         }
 
         switch name {
-        case "rectangle", "rect", "label", "image", "text", "group", "icon", "ext", "edgeLabel":
+        case "rectangle", "rect", "label", "image", "text", "group", "icon", "ext", "edgeLabel", "table", "tableRow":
             return ShapeGeometry(fill: rectangle(rect, style))
         case "ellipse":
             return ShapeGeometry(fill: CGPath(ellipseIn: rect, transform: nil))

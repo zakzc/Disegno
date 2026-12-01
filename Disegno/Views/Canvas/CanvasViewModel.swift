@@ -69,6 +69,20 @@ final class CanvasViewModel {
         apply(CanvasTransform.actualSize(content: contentBounds, in: viewSize))
     }
 
+    /// Scrolls so `rect` (diagram coordinates) is on screen, centered; the zoom stays. Does nothing if it already is.
+    func reveal(_ rect: CGRect) {
+        guard viewSize.width > 0, viewSize.height > 0, !visibleDiagramRect.contains(rect) else { return }
+        let center = transform.toView(CGPoint(x: rect.midX, y: rect.midY))
+        pan(by: CGSize(width: viewSize.width / 2 - center.x, height: viewSize.height / 2 - center.y))
+    }
+
+    /// Scrolls so the diagram point is in the middle of the view; the zoom stays.
+    func center(on point: CGPoint) {
+        guard viewSize.width > 0, viewSize.height > 0 else { return }
+        let current = transform.toView(point)
+        pan(by: CGSize(width: viewSize.width / 2 - current.x, height: viewSize.height / 2 - current.y))
+    }
+
     private var viewCenter: CGPoint { CGPoint(x: viewSize.width / 2, y: viewSize.height / 2) }
 
     private func apply(_ new: CanvasTransform) {

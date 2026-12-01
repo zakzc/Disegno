@@ -46,7 +46,7 @@ struct RootView: View {
                 // Needs the bookmarks entitlement; without a bookmark "Save Back to Original" is simply unavailable.
                 let bookmark = try? url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
                 let outcome = try service.importFile(
-                    data: data, fileName: url.lastPathComponent, bookmark: bookmark, background: .systemDefault
+                    data: data, fileName: url.lastPathComponent, bookmark: bookmark, background: AppSettings.load().defaultPalette ?? .systemDefault
                 )
                 last = outcome.diagram
                 if !outcome.warnings.isEmpty {

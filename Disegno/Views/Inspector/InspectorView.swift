@@ -113,3 +113,48 @@ struct SavePresetSheet: View {
         dismiss()
     }
 }
+
+/// Edits a cell's custom properties: one name and value per row.
+struct EditDataSheet: View {
+    @State var properties: [DataProperty]
+    let onApply: ([DataProperty]) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    private var hasInvalidName: Bool {
+        properties.contains { !$0.key.isEmpty && !DataCommands.isValidName($0.key) }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Edit Data").font(.headline)
+            Text("Properties travel with the shape in the file. Names use letters, digits, _ - and . and start with a letter.")
+                .font(.caption).foregroundStyle(.secondary)
+            ScrollView {
+                VStack(spacing: 6) {
+                    ForEach($properties) { $property in
+                        HStack {
+                            TextField("Name", text: $property.key)
+                                .frame(width: 130)
+                                .accessibilityLabel("Property name")
+                            TextField("Value", text: $property.value)
+                                .accessibilityLabel("Property value")
+                            Button("Remove", systemImage: "minus.circle") { properties.removeAll { $0.id == property.id } }
+                                .labelStyle(.iconOnly).buttonStyle(.borderless)
+                        }
+                    }
+                }
+            }
+            .frame(width: 420, height: 160)
+            if hasInvalidName {
+                Text("A property with a name that is not allowed will be left out.").font(.caption).foregroundStyle(.red)
+            }
+            HStack {
+                Button("Add Property", systemImage: "plus") { properties.append(DataProperty(key: "", value: "")) }
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Apply") { onApply(properties); dismiss() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+    }
+}

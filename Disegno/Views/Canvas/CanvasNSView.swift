@@ -32,6 +32,31 @@ final class CanvasNSView: NSView, NSTextViewDelegate, NSMenuItemValidation {
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
 
+    // MARK: VoiceOver
+
+    override func isAccessibilityElement() -> Bool { false }
+    override func accessibilityRole() -> NSAccessibility.Role? { .group }
+    override func accessibilityLabel() -> String? { "Diagram canvas" }
+
+    /// One element per shape and connector, with the spoken description of "Rectangle, Start, connected to Step".
+    override func accessibilityChildren() -> [Any]? { accessibilityElements() }
+
+    private func accessibilityElements() -> [NSAccessibilityElement] {
+        guard let controller, let window else { return [] }
+        let session = controller.session
+        let elements = AccessibilityDescriber.elements(in: DiagramRenderer(page: session.currentPage, palette: controller.palette))
+        return elements.map { item in
+            let element = NSAccessibilityElement()
+            element.setAccessibilityRole(.button)
+            element.setAccessibilityLabel(item.description)
+            element.setAccessibilityParent(self)
+            element.setAccessibilityFrame(window.convertToScreen(convert(viewRect(item.frame), to: nil)))
+            element.setAccessibilitySelected(session.selection.contains(item.id))
+            element.setAccessibilityActivationPoint(window.convertToScreen(convert(CGRect(origin: CGPoint(x: viewRect(item.frame).midX, y: viewRect(item.frame).midY), size: .zero), to: nil)).origin)
+            return element
+        }
+    }
+
     override init(frame: NSRect) {
         super.init(frame: frame)
         registerForDraggedTypes([.string])
@@ -254,7 +279,7 @@ final class CanvasNSView: NSView, NSTextViewDelegate, NSMenuItemValidation {
 
     /// Hover arrows around the shape under the pointer, and the line being dragged while connecting.
     private func drawConnectionOverlay(controller: CanvasController, accent: CGColor, in context: CGContext) {
-        if let id = controller.hoverCell, controller.connectionPreview == nil, let bounds = controller.renderer.bounds(of: id) {
+        if controller.showsConnectionArrows, let id = controller.hoverCell, controller.connectionPreview == nil, let bounds = controller.renderer.bounds(of: id) {
             for side in ConnectionSide.allCases {
                 let zone = viewRect(controller.arrowZone(side, around: bounds))
                 let center = CGPoint(x: zone.midX, y: zone.midY)
@@ -532,6 +557,7 @@ final class CanvasNSView: NSView, NSTextViewDelegate, NSMenuItemValidation {
     @objc private func groupSelection(_ sender: Any?) { controller?.group() }
     @objc private func ungroupSelection(_ sender: Any?) { controller?.ungroup() }
     @objc private func editStyle(_ sender: Any?) { controller?.request = .editStyle }
+    @objc private func editData(_ sender: Any?) { controller?.request = .editData }
     @objc private func saveAsPreset(_ sender: Any?) { controller?.request = .savePreset }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
@@ -546,6 +572,8 @@ final class CanvasNSView: NSView, NSTextViewDelegate, NSMenuItemValidation {
             return hasSelection
         case #selector(editStyle(_:)):
             return controller?.rawStyle != nil
+        case #selector(editData(_:)):
+            return controller?.dataProperties != nil
         case #selector(editSelectedLabel(_:)), #selector(setAsDefaultStyle(_:)):
             return controller?.session.selection.count == 1
         case #selector(clearWaypoints(_:)):
@@ -582,6 +610,7 @@ final class CanvasNSView: NSView, NSTextViewDelegate, NSMenuItemValidation {
         add("Group", #selector(groupSelection(_:)))
         add("Ungroup", #selector(ungroupSelection(_:)))
         add("Edit Style…", #selector(editStyle(_:)))
+        add("Edit Data…", #selector(editData(_:)))
         add("Save Selection as Preset…", #selector(saveAsPreset(_:)))
         menu.addItem(.separator())
         add("Select All", #selector(selectAll(_:)))

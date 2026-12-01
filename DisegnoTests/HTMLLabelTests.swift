@@ -104,3 +104,50 @@ struct HTMLLabelTests {
         #expect(text.string == "<b>x</b>\nline")
     }
 }
+
+struct HTMLLabelExportTests {
+    let base = LabelFont(name: "Helvetica", size: 12, bold: false, italic: false, underline: false, strikethrough: false)
+    let ink = NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 1)
+
+    func html(_ source: String) -> String {
+        let text = HTMLLabel.attributedString(from: source, base: base, color: ink)
+        return HTMLLabel.html(from: text, base: base, color: ink)
+    }
+
+    @Test func plainTextStaysPlain() {
+        #expect(html("Hello") == "Hello")
+        #expect(HTMLLabel.html(from: NSAttributedString(string: ""), base: base, color: ink) == "")
+    }
+
+    @Test func newlinesBecomeBreaksAndSpecialCharactersAreEscaped() {
+        let text = NSAttributedString(string: "a & <b>\nline2", attributes: [.font: base.nsFont, .foregroundColor: ink])
+        #expect(HTMLLabel.html(from: text, base: base, color: ink) == "a &amp; &lt;b&gt;<br>line2")
+    }
+
+    @Test func styledRunsGetTheirTags() {
+        #expect(html("a<b>b</b>c") == "a<b>b</b>c")
+        #expect(html("<i>x</i>") == "<i>x</i>")
+        #expect(html("<u>x</u>") == "<u>x</u>")
+        #expect(html("<b><i>x</i></b>") == "<b><i>x</i></b>")
+    }
+
+    @Test func colorsDifferentFromTheBaseAreKept() {
+        let result = html(##"<font color="#FF0000">red</font> plain"##)
+        #expect(result.contains("color=\"#FF0000\"") || result.contains("color: #FF0000") || result.contains("#ff0000"))
+        #expect(result.hasSuffix(" plain"))
+    }
+
+    @Test func roundTripsThroughTheParser() {
+        for source in ["plain", "a<b>b</b>c", "<i>x</i> and <u>y</u>", "one<br>two<br>three", "<b>bold</b> &amp; text"] {
+            let once = HTMLLabel.attributedString(from: source, base: base, color: ink)
+            let twice = HTMLLabel.attributedString(from: html(source), base: base, color: ink)
+            #expect(once.string == twice.string, "\(source)")
+        }
+    }
+
+    @Test func aBoldBaseFontIsNotWrappedInTags() {
+        let boldBase = LabelFont(name: "Helvetica", size: 12, bold: true, italic: false, underline: false, strikethrough: false)
+        let text = HTMLLabel.attributedString(from: "Title", base: boldBase, color: ink)
+        #expect(HTMLLabel.html(from: text, base: boldBase, color: ink) == "Title")
+    }
+}

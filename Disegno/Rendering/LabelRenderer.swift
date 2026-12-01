@@ -10,9 +10,8 @@ enum LabelRenderer {
         }
     }
 
-    static func attributedText(for cell: Cell, palette: CanvasBackground) -> NSAttributedString? {
-        guard let text = text(of: cell) else { return nil }
-        let style = cell.style
+    /// The font and color a cell's label starts from, before any markup.
+    static func baseStyle(for style: Style, palette: CanvasBackground) -> (font: LabelFont, color: NSColor) {
         let fontStyle = Int(style.number("fontStyle", 0))
         let font = LabelFont(
             name: style["fontFamily"] ?? "Helvetica",
@@ -25,7 +24,13 @@ enum LabelRenderer {
         var color = ColorResolver.resolve(style["fontColor"], role: .font, palette: palette) ?? CGColor(gray: 0, alpha: 0)
         let textOpacity = style.number("textOpacity", 100)
         if textOpacity < 100 { color = color.copy(alpha: color.alpha * textOpacity / 100) ?? color }
-        let nsColor = NSColor(cgColor: color) ?? .black
+        return (font, NSColor(cgColor: color) ?? .black)
+    }
+
+    static func attributedText(for cell: Cell, palette: CanvasBackground) -> NSAttributedString? {
+        guard let text = text(of: cell) else { return nil }
+        let style = cell.style
+        let (font, nsColor) = baseStyle(for: style, palette: palette)
 
         let result = NSMutableAttributedString(
             attributedString: style.flag("html")

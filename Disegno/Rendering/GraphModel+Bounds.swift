@@ -56,6 +56,18 @@ extension GraphModel {
         return true
     }
 
+    /// A locked cell, or any cell inside a locked layer or group, can be seen but not selected or edited.
+    func isLocked(_ id: String) -> Bool {
+        var current = cells[id]
+        var steps = 0
+        while let cell = current, steps < Self.maxDepth {
+            if cell.style.flag("locked") { return true }
+            current = cell.parent.flatMap { cells[$0] }
+            steps += 1
+        }
+        return false
+    }
+
     /// Ids of all drawable cells, back to front: layers in order, each cell before its children.
     func drawOrder() -> [String] {
         var result: [String] = []
@@ -67,5 +79,27 @@ extension GraphModel {
             stack.append(contentsOf: (childOrder[id] ?? []).reversed())
         }
         return result
+    }
+}
+
+extension GraphModel {
+    /// The area covered by the top-level cells (shapes and the loose ends of edges); `nil` if there are none.
+    func topLevelBounds() -> CGRect? {
+        var result = CGRect.null
+        for layer in childOrder[rootID] ?? [] {
+            for id in childOrder[layer] ?? [] {
+                guard let cell = cells[id] else { continue }
+                if cell.kind == .edge {
+                    guard let geometry = cell.geometry else { continue }
+                    var points = geometry.points
+                    if cell.source == nil, let point = geometry.sourcePoint { points.append(point) }
+                    if cell.target == nil, let point = geometry.targetPoint { points.append(point) }
+                    for point in points { result = result.union(CGRect(origin: point, size: .zero)) }
+                } else if let bounds = absoluteBounds(of: id) {
+                    result = result.union(bounds)
+                }
+            }
+        }
+        return result.isNull ? nil : result
     }
 }

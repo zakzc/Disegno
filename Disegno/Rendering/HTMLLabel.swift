@@ -259,3 +259,63 @@ enum HTMLLabel {
         }
     }
 }
+
+extension HTMLLabel {
+    /// The reverse of `attributedString`: edited rich text back to the small HTML subset draw.io labels use.
+    /// Only what differs from the cell's base style is written (`<b>`, `<i>`, `<u>`, `<s>`, color, size).
+    static func html(from text: NSAttributedString, base: LabelFont, color baseColor: NSColor) -> String {
+        var output = ""
+        let whole = NSRange(location: 0, length: text.length)
+        text.enumerateAttributes(in: whole, options: []) { attributes, range, _ in
+            var open = "", close = ""
+            func wrap(_ start: String, _ end: String) {
+                open += start
+                close = end + close
+            }
+
+            let font = attributes[.font] as? NSFont
+            let traits = font.map { NSFontManager.shared.traits(of: $0) } ?? []
+            let bold = traits.contains(.boldFontMask), italic = traits.contains(.italicFontMask)
+            if bold && !base.bold { wrap("<b>", "</b>") }
+            if italic && !base.italic { wrap("<i>", "</i>") }
+            if attributes[.underlineStyle] != nil && !base.underline { wrap("<u>", "</u>") }
+            if attributes[.strikethroughStyle] != nil && !base.strikethrough { wrap("<s>", "</s>") }
+            if !bold && base.bold { wrap(#"<span style="font-weight: normal;">"#, "</span>") }
+            if let font, abs(font.pointSize - base.size) > 0.01 {
+                wrap("<font style=\"font-size: \(Int(font.pointSize.rounded()))px;\">", "</font>")
+            }
+            if let color = attributes[.foregroundColor] as? NSColor, differs(color, baseColor) {
+                wrap("<font color=\"\(hex(color))\">", "</font>")
+            }
+
+            let slice = (text.string as NSString).substring(with: range)
+            output += open + escape(slice) + close
+        }
+        return output
+    }
+
+    private static func escape(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\u{00A0}", with: "&nbsp;")
+            .replacingOccurrences(of: "\r\n", with: "<br>")
+            .replacingOccurrences(of: "\n", with: "<br>")
+    }
+
+    private static func components(_ color: NSColor) -> (CGFloat, CGFloat, CGFloat)? {
+        guard let rgb = color.usingColorSpace(.sRGB) else { return nil }
+        return (rgb.redComponent, rgb.greenComponent, rgb.blueComponent)
+    }
+
+    private static func differs(_ a: NSColor, _ b: NSColor) -> Bool {
+        guard let x = components(a), let y = components(b) else { return false }
+        return abs(x.0 - y.0) > 0.004 || abs(x.1 - y.1) > 0.004 || abs(x.2 - y.2) > 0.004
+    }
+
+    private static func hex(_ color: NSColor) -> String {
+        guard let c = components(color) else { return "#000000" }
+        func byte(_ value: CGFloat) -> Int { Int((value * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", byte(c.0), byte(c.1), byte(c.2))
+    }
+}

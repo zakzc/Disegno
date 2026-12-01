@@ -5,7 +5,7 @@ import AppKit
 struct DiagramRenderer {
     let page: DiagramPage
     let palette: CanvasBackground
-    private let library: StencilLibrary
+    let library: StencilLibrary
     private let routes: [String: RoutedEdge]
 
     init(page: DiagramPage, palette: CanvasBackground, library: StencilLibrary = .shared) {
@@ -19,7 +19,9 @@ struct DiagramRenderer {
         self.routes = routes
     }
 
-    private var model: GraphModel { page.model }
+    var model: GraphModel { page.model }
+
+    func route(of id: String) -> RoutedEdge? { routes[id] }
 
     // MARK: Bounds
 
@@ -39,7 +41,7 @@ struct DiagramRenderer {
     }
 
     /// Bounds of a vertex, including labels that hang on an edge.
-    private func bounds(of id: String) -> CGRect? {
+    func bounds(of id: String) -> CGRect? {
         guard let cell = model.cells[id] else { return nil }
         guard let parentID = cell.parent, let parent = model.cells[parentID], parent.kind == .edge else {
             return model.absoluteBounds(of: id)

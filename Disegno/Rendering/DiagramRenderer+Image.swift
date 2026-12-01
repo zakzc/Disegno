@@ -4,7 +4,7 @@ extension DiagramRenderer {
     /// The whole diagram on its palette background, in sRGB. `nil` for an empty diagram.
     func bitmap(scale: CGFloat, padding: CGFloat) -> NSBitmapImageRep? {
         let content = contentBounds()
-        guard !content.isEmpty, scale > 0 else { return nil }
+        guard content.width > 0 || content.height > 0, scale > 0 else { return nil }
         let area = content.insetBy(dx: -padding, dy: -padding)
         let width = max(1, Int((area.width * scale).rounded())), height = max(1, Int((area.height * scale).rounded()))
         guard width > 0, height > 0, width * height < 200_000_000,

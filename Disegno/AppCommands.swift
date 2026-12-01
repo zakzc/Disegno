@@ -8,6 +8,8 @@ struct AppCommands: Commands {
     @FocusedValue(\.toggleGridAction) private var toggleGrid
     @FocusedValue(\.toggleLibraryAction) private var toggleLibrary
     @FocusedValue(\.canvasController) private var editor
+    @FocusedValue(\.exportAction) private var export
+    @FocusedValue(\.copyAsImageAction) private var copyAsImage
     @FocusedValue(\.toggleInspectorAction) private var toggleInspector
     @FocusedValue(\.showLayersAction) private var showLayers
     @FocusedValue(\.saveBackAction) private var saveBack
@@ -29,6 +31,9 @@ struct AppCommands: Commands {
             Button("Save as New Version…") { saveNewVersion?() }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
                 .disabled(saveNewVersion == nil)
+            Button("Export…") { export?() }
+                .keyboardShortcut("e")
+                .disabled(export == nil)
         }
         CommandGroup(after: .pasteboard) {
             Divider()
@@ -47,6 +52,9 @@ struct AppCommands: Commands {
             Button("Clear Default Style") { editor?.clearDefaultStyles() }
                 .disabled(editor == nil)
             Divider()
+            Button("Copy as Image") { copyAsImage?() }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+                .disabled(copyAsImage == nil)
             Button("Save Selection as Preset…") { editor?.request = .savePreset }
                 .disabled(editor?.session.selection.isEmpty ?? true)
         }

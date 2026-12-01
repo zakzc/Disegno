@@ -9,7 +9,7 @@ enum ImportError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .unsupportedType(let name):
-            "“\(name)” was not imported: only .drawio and .xml files can be opened for now."
+            "“\(name)” was not imported: only .drawio, .xml and .svg files can be opened."
         case .tooLarge(let name, let limit):
             "“\(name)” was not imported: it is larger than \(limit) MB."
         case .invalid(let name, let reason):
@@ -38,7 +38,8 @@ struct ImportService {
         data: Data, fileName: String, bookmark: Data? = nil, background: CanvasBackground = .light
     ) throws -> ImportOutcome {
         let name = fileName as NSString
-        guard ["drawio", "xml"].contains(name.pathExtension.lowercased()) else {
+        let kind = name.pathExtension.lowercased()
+        guard ["drawio", "xml", "svg"].contains(kind) else {
             throw ImportError.unsupportedType(fileName: fileName)
         }
         guard data.count <= maxBytes else {
@@ -48,7 +49,17 @@ struct ImportService {
         // Everything that can fail happens before the library is touched.
         let result: DrawioReadResult
         do {
-            result = try DrawioReader.read(data)
+            if kind == "svg" {
+                if let content = SVGImport.drawioContent(in: data) {
+                    result = try DrawioReader.read(content)
+                } else if let file = SVGImport.imageFile(from: data, title: name.deletingPathExtension) {
+                    result = DrawioReadResult(file: file, warnings: [])
+                } else {
+                    throw DrawioError.notDrawio
+                }
+            } else {
+                result = try DrawioReader.read(data)
+            }
         } catch {
             throw ImportError.invalid(fileName: fileName, reason: Self.reason(for: error))
         }

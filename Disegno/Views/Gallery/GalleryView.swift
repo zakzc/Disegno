@@ -22,7 +22,7 @@ struct GalleryView: View {
     @State private var confirmEmptyTrash = false
     @State private var errorMessage: String?
 
-    private static let importTypes: [UTType] = [UTType("com.jgraph.drawio"), .xml].compactMap { $0 }
+    private static let importTypes: [UTType] = [UTType("com.jgraph.drawio"), .xml, .svg].compactMap { $0 }
 
     private var shown: [Diagram] {
         DiagramLibrary.items(diagrams, section: section, search: search, sort: sort)

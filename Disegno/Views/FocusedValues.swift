@@ -7,6 +7,8 @@ extension FocusedValues {
     @Entry var importAction: (() -> Void)?
     @Entry var toggleGridAction: (() -> Void)?
     @Entry var toggleLibraryAction: (() -> Void)?
+    @Entry var exportAction: (() -> Void)?
+    @Entry var copyAsImageAction: (() -> Void)?
     @Entry var toggleInspectorAction: (() -> Void)?
     @Entry var showLayersAction: (() -> Void)?
     @Entry var saveBackAction: (() -> Void)?

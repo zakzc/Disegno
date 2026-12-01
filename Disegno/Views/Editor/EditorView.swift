@@ -20,6 +20,7 @@ struct EditorView: View {
     @State private var sections: [LibrarySection] = []
     @State private var builtInPresets: [Preset] = []
     @State private var showsInspector = false
+    @State private var showsExport = false
     @State private var inspectorTab = InspectorTab.diagram
     private let presetStore = UserPresetStore.standard
 
@@ -63,6 +64,8 @@ struct EditorView: View {
         .focusedSceneValue(\.canvasController, controller)
         .onChange(of: undoManager, initial: true) { _, manager in session?.undoManager = manager }
         .focusedSceneValue(\.toggleGridAction, { session?.showsGrid.toggle() })
+        .focusedSceneValue(\.exportAction, { showsExport = true })
+        .focusedSceneValue(\.copyAsImageAction, { copyAsImage() })
         .focusedSceneValue(\.toggleInspectorAction, { showsInspector.toggle() })
         .focusedSceneValue(\.showLayersAction, { inspectorTab = .layers; showsInspector = true })
         .focusedSceneValue(\.saveBackAction, SourceFileService.hasSource(diagram) ? { saveBack() } : nil)
@@ -93,6 +96,9 @@ struct EditorView: View {
                 InspectorView(controller: controller, tab: $inspectorTab)
                     .inspectorColumnWidth(min: 260, ideal: 300, max: 420)
             }
+        }
+        .sheet(isPresented: $showsExport) {
+            ExportSheet(hasSelection: !session.selection.isEmpty) { export($0) }
         }
         .sheet(item: Binding(get: { controller?.request }, set: { controller?.request = $0 })) { request in
             switch request {
@@ -147,6 +153,37 @@ struct EditorView: View {
             NSLog("Disegno: could not rename: \(error)")
         }
         title = diagram.title
+    }
+
+    // MARK: Export
+
+    private func export(_ options: ExportOptions) {
+        guard let session else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(options.format == .drawio ? "com.jgraph.drawio" : "") ?? UTType(filenameExtension: options.format.fileExtension)].compactMap { $0 }
+        panel.nameFieldStringValue = "\(diagram.title).\(options.format.fileExtension)"
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let data = try ExportService.export(
+                session.file, pageID: session.currentPageID, selection: session.selection, palette: session.background, options: options
+            )
+            try data.write(to: url, options: .atomic)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Puts the selection (or the whole page) on the pasteboard as a PNG.
+    private func copyAsImage() {
+        guard let session else { return }
+        do {
+            let data = try ExportService.pngForCopy(session.file, pageID: session.currentPageID, selection: session.selection, palette: session.background)
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setData(data, forType: .png)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     // MARK: My Presets

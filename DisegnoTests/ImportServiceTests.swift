@@ -66,7 +66,7 @@ struct ImportServiceTests {
             (Data(), "empty.drawio"),
             (Data("not xml <".utf8), "broken.drawio"),
             (Data("<html/>".utf8), "page.xml"),
-            (Data("<svg/>".utf8), "image.svg"),
+            (Data("<html/>".utf8), "image.svg"),   // SVG files are accepted now, but only real SVG
             (sample, "notes.txt"),
             (sample, "noextension"),
         ]

@@ -119,4 +119,25 @@ final class DisegnoUITests: XCTestCase {
         add.click()
         XCTAssertTrue(app.staticTexts["Layer 2"].firstMatch.waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func testTheExportSheetOpensAndCancels() {
+        let app = launch()
+        let create = app.buttons["New Diagram"].firstMatch
+        XCTAssertTrue(create.waitForExistence(timeout: 5))
+        create.click()
+        let blank = app.buttons["template-blank"].firstMatch
+        XCTAssertTrue(blank.waitForExistence(timeout: 5))
+        blank.click()
+        let rectangle = app.buttons["Rectangle"].firstMatch
+        XCTAssertTrue(rectangle.waitForExistence(timeout: 5))
+        rectangle.click()
+
+        app.typeKey("e", modifierFlags: .command)
+        let sheetTitle = app.staticTexts["Export"].firstMatch
+        XCTAssertTrue(sheetTitle.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Export…"].firstMatch.exists)
+        app.buttons["Cancel"].firstMatch.click()
+        XCTAssertTrue(app.buttons["Gallery"].firstMatch.waitForExistence(timeout: 5))
+    }
 }

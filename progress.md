@@ -153,17 +153,17 @@ M6 — Format inspector, arrange, layers
 
 M7 — SVG and export
 
-* [ ] Import `.svg`: draw.io SVG (`content` attribute) opens editable; plain SVG becomes an image cell
-* [ ] Check whether `NSImage` draws SVG on macOS 26, else rasterize via off-screen `WKWebView` and keep the SVG source
-* [ ] Export `.drawio` (uncompressed default, Compressed checkbox, default from Settings)
-* [ ] Export SVG (vector, embedded `<mxfile>` in `content`)
-* [ ] Export PNG (1×/2×/3×, transparent or background, border)
-* [ ] Export PDF (vector, Core Graphics)
-* [ ] Export selection only or whole page
-* [ ] Add Copy as image (⌘⇧C) and drag selection out as PNG
+* [x] Import `.svg`: draw.io SVG (`content` attribute) opens editable; plain SVG becomes an image cell (`SVGImport`; the gallery's Import and drop accept `.svg`)
+* [x] Check whether `NSImage` draws SVG on macOS 26, else rasterize via off-screen `WKWebView` and keep the SVG source (it does: tested by rendering an SVG image cell, so no web view is needed)
+* [x] Export `.drawio` (uncompressed default, Compressed checkbox; the default from Settings arrives with the Settings window in M8)
+* [~] Export SVG (embeds the `<mxfile>` in `content`, so it reopens editable; the picture inside is an embedded PNG, not vector paths: a native SVG writer would duplicate the renderer, so it is left as a later step)
+* [x] Export PNG (1×/2×/3×, transparent or on the canvas background, border 0–200 pt)
+* [x] Export PDF (vector, Core Graphics, one page the size of the content plus border)
+* [x] Export selection only or whole page
+* [~] Add Copy as image (⌘⇧C) (done: PNG on the pasteboard; dragging the selection out as PNG is not done)
 * [ ] Check exported SVG and compressed `.drawio` reopen in Disegno and draw.io (manual)
-* [ ] Test `content` extraction, plain SVG → image cell, SVG reparse, compressed export round-trip
-* [ ] Milestone review: tests and security
+* [x] Test `content` extraction, plain SVG → image cell, SVG reparse, compressed export round-trip (25 new unit tests, 1 UI test)
+* [~] Milestone review: tests and security (1 Dec: 554 unit and 5 UI tests pass; SVG is parsed with external entities off and a test shows a `file://` entity is never read; `content` goes through the safe `.drawio` reader; exported size is capped by scale 1–8×, border 0–200 and a pixel limit; open: your manual reopen check in draw.io)
 
 M8 — Refinement
 

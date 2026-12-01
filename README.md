@@ -29,18 +29,24 @@ Or prefix each command with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Deve
 
 ### Application
 
-Clone the repository and build the app from the command line:
+Clone the repository and run the release script. It builds the Release app, checks its signature and entitlements (sandbox on, no network, no `get-task-allow`, hardened runtime), installs it into `/Applications` and writes `dist/Disegno.dmg`:
 
 ```sh
 git clone https://github.com/zakzc/Disegno.git Disegno
 cd Disegno
-xcodebuild build -project Disegno.xcodeproj -scheme Disegno \
-  -destination 'platform=macOS' -configuration Release CODE_SIGN_IDENTITY=-
+scripts/release.sh               # build, install into /Applications, write dist/Disegno.dmg
+scripts/release.sh --no-install  # build and write the .dmg only
 ```
 
-The built app is in `~/Library/Developer/Xcode/DerivedData/Disegno-*/Build/Products/Release/Disegno.app`.
+#### Installing on another Mac
 
-Installing into `/Applications` and packaging a `.dmg` are planned for milestone M9 and are not available yet.
+1. Copy `Disegno.dmg` to the Mac (macOS 26 or later, Apple silicon), open it and drag **Disegno** onto the **Applications** shortcut.
+2. The app is signed ad hoc, not with a developer ID, so Gatekeeper warns on first launch: right-click the app, choose **Open**, then **Open** again.
+3. If the `.dmg` came through iCloud, AirDrop or a download and macOS says the app is damaged, remove the quarantine flag:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Disegno.app
+```
 
 ## Running
 

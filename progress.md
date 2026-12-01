@@ -180,13 +180,13 @@ M8 — Refinement
 
 M9 — Release packaging
 
-* [x] Build a Release `Disegno.app` (macOS 26+, Apple silicon, ad-hoc or local signing, sandbox on, no network, hardened runtime on, no `get-task-allow`)
-* [ ] Install the built app into `/Applications/Disegno.app` and check it launches from there
-* [ ] Script the build and install steps (`scripts/release.sh`) so they can be repeated
-* [ ] Create `Disegno.dmg` with the app and an `/Applications` shortcut for drag-install
-* [ ] Test the `.dmg` on a clean machine or account (mount, drag, first launch; Gatekeeper warning on unsigned builds is expected: right-click → Open)
-* [ ] Document install steps for other Macs, including the quarantine workaround after downloading from iCloud (`xattr -dr com.apple.quarantine /Applications/Disegno.app`)
-* [ ] Milestone review: tests and security
+* [x] Build a Release `Disegno.app` (macOS 26+, Apple silicon, ad-hoc signing, sandbox on, no network, hardened runtime on, no `get-task-allow`) (the script turns off Xcode's injected `get-task-allow` and turns on the hardened runtime; it stops if the checks fail)
+* [x] Install the built app into `/Applications/Disegno.app` and check it launches from there (launched from `/Applications`)
+* [x] Script the build and install steps (`scripts/release.sh`) so they can be repeated
+* [x] Create `Disegno.dmg` with the app and an `/Applications` shortcut for drag-install (`dist/Disegno.dmg`, 3.3 MB, checksum verified, mounted and the app inside verifies)
+* [ ] Test the `.dmg` on a clean machine or account (mount, drag, first launch; Gatekeeper warning on unsigned builds is expected: right-click → Open) (needs you: mounted and verified on this Mac only)
+* [x] Document install steps for other Macs, including the quarantine workaround after downloading from iCloud (`README.md`)
+* [~] Milestone review: tests and security (security done: sandbox on, no network, no `get-task-allow`, hardened runtime; open until the clean-machine test)
 
 M10 — Claude integration
 

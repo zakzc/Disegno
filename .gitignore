@@ -18,3 +18,4 @@ build/
 *.p12
 *.pem
 *.key
+dist/

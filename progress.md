@@ -2,7 +2,7 @@
 
 Legend: `[ ]` not started, `[~]` partially done, `[x]` done. Source: `spec.md` (v2). Work follows TDD (test first, then code). Each milestone ends with the milestone review (tests + security) before it is closed.
 
-Status (30 Nov 2026): M0 set up (open: icon images; UI tests now run). M1 done (file model and `.drawio` I/O, 51 tests passing, not committed yet). M2 done except the stencil libraries (blocked, see M2). M3 built: library, gallery, import, canvas shell, pages, save back; needs your manual check. All open questions are answered (spec section 13): no diagram cap, import as a copy with "Save Back to Original" / "Save as New Version", public GitHub repo `Disegno`.
+Status (30 Nov 2026): M0 set up (open: icon images; UI tests now run). M1 done (file model and `.drawio` I/O, 51 tests passing, not committed yet). M3 done. M4 and M5 built (461 unit and 3 UI tests pass): editing, shape sidebar, presets, connecting, edge editing, templates; both need your hands-on check. Stencil libraries still blocked (see M2). All open questions are answered (spec section 13): no diagram cap, import as a copy with "Save Back to Original" / "Save as New Version", public GitHub repo `Disegno`.
 
 M0 — Project setup
 
@@ -83,66 +83,73 @@ M3 — Library, gallery and canvas shell
 * [x] Save view state (zoom, pan, page, palette, grid) per diagram
 * [x] Add the optional page view (`page="1"` draws the page outline; the toggle comes with the Diagram inspector tab in M6)
 * [x] Add Reduce Transparency / Reduce Motion fallbacks (glass falls back to a solid bar; the app has no animations)
-* [ ] Try the running app with several real `.drawio` files (manual: needs you)
+* [x] Try the running app with several real `.drawio` files (manual, done by you: "working good")
 * [x] Test store CRUD, purge/restore, import success/failure, save back to original (success, moved file, missing file, bad bookmark), save as new version, zoom clamping/around point/fit, view-state restore, palette contrast
 * [x] Add a UI test: create a diagram from the gallery and reopen it (`-inMemoryStore` keeps it out of the real library; both UI tests pass)
 * [~] Milestone review: tests and security (30 Nov: 244 unit and 2 UI tests pass; import limited to file URLs, 100 MB, and the sandbox; save back confirmed and non-destructive; open: the manual check above, and thumbnails are drawn on the main thread, which may be slow for very large diagrams)
 
 M4 — Selection and basic editing
 
-* [ ] Implement model operations (add, remove, setGeometry, setStyle, setValue, setParent, setTerminal, reorder) with `UndoManager` inverses
-* [ ] Implement hit-testing for shapes, edges, labels and handles
-* [ ] Implement selection (click, Shift/⌘-click, rubber band, ⌘A, none, vertices/edges)
-* [ ] Draw the selection look (handles, multi-selection outline)
-* [ ] Move by drag with grid snapping, ⌥ to ignore, arrow keys (1 pt / grid)
-* [ ] Show alignment guides while moving
-* [ ] Resize with 8 handles (Shift aspect, ⌥ from center, ⌥⇧ arrows)
-* [ ] Rotate with handle (Shift snaps to 15°)
-* [ ] Keep connected edges following moved/resized shapes
-* [ ] Delete as in draw.io (⌫ leaves loose edges, ⌘⌫ deletes them too)
-* [ ] Edit labels in place (double-click, ↩, F2, Esc/⌘↩, ⌘B/⌘I/⌘U)
-* [ ] Group undo/redo per gesture
-* [ ] Implement copy/cut/paste/duplicate as draw.io XML on the pasteboard, with id remapping
-* [ ] Paste images and SVG from other apps as image cells
-* [ ] Add the canvas context menu
-* [ ] Check: import a file, edit, export `.drawio`, open in draw.io (manual)
-* [ ] Test operations + undo/redo, hit-testing, snapping/guides, resize rules, delete with edges, paste remapping
-* [ ] Add a UI test: import, move a shape, undo, return to gallery, reopen
-* [ ] Milestone review: tests and security
+* [x] Implement model operations (`ModelOperation`: add, remove, setGeometry, setStyle, setValue, setParent, setTerminals, reorder, batch) with exact inverses (`GraphModel.apply`, atomic batches)
+* [x] Register every edit with `UndoManager` (`DiagramSession.perform`, gestures, `cancelGesture`; undo reaches the right page)
+* [x] Implement hit-testing for shapes (by path, rotation and flip), edges, containers and swimlanes (labels and handles: handles done, label hit areas use the shape bounds)
+* [x] Implement selection (click, Shift/⌘-click, rubber band, ⌘A, select none, select vertices/edges; first click in a group selects the group)
+* [~] Draw the selection look (system accent handles, dashed multi-selection outline, rotation handle, guides, rubber band) (built, needs your eyes)
+* [~] Move by drag with grid snapping, ⌥ to ignore; arrow keys (1 pt / grid) (logic tested; drag feel needs your check)
+* [x] Show alignment guides while moving (edges and centers, within 5 screen points)
+* [~] Resize with 8 handles; Shift keeps aspect; ⌥ from center; ⌥⇧ and ⌘⇧ arrows (logic tested; needs your check)
+* [~] Rotate with handle; Shift snaps to 15° (logic tested; needs your check)
+* [x] Connected edges follow moved/resized shapes (the router runs on every change)
+* [x] Delete as in draw.io (⌫ leaves connected edges loose where they were, ⌘⌫ deletes them too)
+* [~] In-place label editing (double-click, ↩, F2; Esc/⌘↩ to finish; rich text for HTML labels via `HTMLLabel.html`) (built; ⌘B/⌘I/⌘U use the text view's own shortcuts; needs your check)
+* [x] Group undo/redo per gesture
+* [~] Copy/cut/paste/duplicate (draw.io XML on the pasteboard, ids remapped, edges reconnected inside the pasted set; paste offset steps by the grid) (logic tested; pasteboard hookup needs your check)
+* [~] Paste images and SVG from other apps as image cells (logic tested; pasteboard hookup needs your check)
+* [~] Canvas context menu (cut, copy, paste, duplicate, delete, edit label, to front/back, select all) (built; right-click opens it, right-drag pans)
+* [ ] Check: import a draw.io file, edit it, export `.drawio`, open it in draw.io (manual; export arrives in M7, Save as New Version works now)
+* [x] Test model operations + undo/redo, hit-testing, snapping and guides, resize rules, delete with edges, copy/paste id remapping, the input controller
+* [ ] Add a UI test: import a file, move a shape, undo, return to gallery, reopen (needs a file picker in UI tests; the automation session must be active)
+* [~] Milestone review: tests and security (30 Nov–1 Dec: 379 unit tests pass; pasted XML goes through the same safe reader as imports; pasted images are decoded by `NSImage`, no network; open: the manual checks above)
 
 M5 — Creating diagrams
 
-* [ ] Build the shape library sidebar (collapsible sections, search, live thumbnails)
-* [ ] Fill sections: General, Flowchart, Basic, Arrows, UML, Entity Relation, Misc
-* [ ] Drag a shape onto the canvas; click to insert at view center
-* [ ] Dropping onto a container/swimlane makes the shape its child
-* [ ] Add hover connection arrows (click to clone-and-connect, drag to connect)
-* [ ] Connect by dragging from a shape's outline; support loose edges with free ends
-* [ ] Drop a library shape on a hover arrow to insert and connect
-* [ ] Edge editing: reconnect end points, drag/add/remove/clear waypoints, move edge label
-* [ ] Show connection points on shapes with highlight
-* [ ] Support default style for new shapes and edges (set/clear)
-* [ ] Add the new-diagram sheet and empty state with Blank + templates (flowchart, org chart, ER, class, mind map, kanban)
-* [ ] Test connect/reconnect, waypoints, drop into container, insert-and-connect, default styles
-* [ ] Add a UI test: create two shapes from the library and connect them
-* [ ] Milestone review: tests and security
+* [x] Build the shape library sidebar (collapsible sections, search, live thumbnails per canvas palette; ⌥⌘S shows or hides it)
+* [~] Fill sections: General, Flowchart, Basic, Arrows, UML, Entity Relation, Misc (all drawn with the native shapes; UML class/interface/lifeline and the ER entity are small composed groups; icon-style stencil shapes wait on the stencil decision)
+* [x] Add the "Notes & Cards" preset section: post-it (yellow, pink, blue, green), card with title and body, kanban card, label/tag, callout box, banner, quote box, frame (spec 3.4a)
+* [x] Keep built-in presets as `.drawio` snippets in `Resources/presets` and load them through `PresetLibrary`
+* [x] Insert a preset by drag or click as a paste at that point: selected, first text in edit mode, one undo step (click and undo checked in a UI test; the drag path needs your hands)
+* [x] Make frames: titled container with dashed outline and no fill, inserted behind, children move with it
+* [~] Drag a shape onto the canvas; click to insert at view center (click verified; drag-and-drop needs your hands; successive clicks step down and right)
+* [x] Dropping onto a container/swimlane makes the shape its child (innermost container wins; coordinates made relative)
+* [~] Add hover connection arrows: click to clone-and-connect (verified in a UI test), drag to connect (logic tested; needs your hands)
+* [~] Connect by dragging from a shape's connection arrow to another shape, a connection point or free space (loose edges done); dragging from the outline itself is not done
+* [~] Drop a library shape on a hover arrow to insert and connect (logic tested: lands 60 pt beside the shape, one undo step; drop feel needs your hands)
+* [~] Edge editing: reconnect end points, drag/add/remove/clear waypoints, move edge label (logic tested; dragging a connected edge bends it, double-click a bend removes it, Clear Waypoints in the context menu; needs your hands)
+* [x] Show connection points on shapes with highlight (shown on the target while connecting)
+* [x] Support default style for new shapes and edges (Edit > Set as Default Style / Clear Default Style; kept per diagram)
+* [x] Add the new-diagram sheet and empty state with Blank + templates (flowchart, org chart, ER, class, mind map, kanban; templates open as infinite canvases)
+* [x] Test connect/reconnect, waypoints, drop into container, insert-and-connect, default styles, presets (parse, render, insert = paste, drop onto frame, frame moves children)
+* [x] Add a UI test: create a shape from the library and connect a copy of it (also covers the New Diagram sheet); all three UI tests pass
+* [~] Milestone review: tests and security (1 Dec: 461 unit and 3 UI tests pass; library items and templates are bundled files, pasted or dropped text still goes through the safe reader; open: the hands-on checks above and the two undone items)
 
 M6 — Format inspector, arrange, layers
 
-* [ ] Add `.inspector` with tabs that follow the selection (spec 3.5)
-* [ ] Style tab: fill, stroke, opacity, rounded, shadow, quick-style swatches
-* [ ] Text tab: font, size, bold/italic/underline, color, alignment, position, wrap, spacing, label background
-* [ ] Edge tab: line style, width, color, routing, arrows and sizes
-* [ ] Arrange tab: position, size, rotation, flip, z-order
-* [ ] Diagram tab: background, grid size, page view, default edge style
-* [ ] Support multi-selection editing with mixed values shown as "—"
-* [ ] Add the Edit Style… sheet (raw style string)
-* [ ] Add the Arrange menu (z-order, align ×6, distribute ×2)
-* [ ] Add group/ungroup/remove from group, enter/exit group, collapse/expand
-* [ ] Add the layers panel (add, rename, delete, reorder, show/hide, lock, move selection)
-* [ ] Wire menu commands and shortcuts from spec 6.5 (⌘⇧F = to front)
-* [ ] Test inspector → style keys, mixed values, group/ungroup positions, align/distribute, z-order, layers
-* [ ] Milestone review: tests and security
+* [~] Add `.inspector` with tabs that follow the selection (spec 3.5) (⌥⌘I or the toolbar button; shapes: Style/Text/Arrange, edges: Edge/Text/Arrange, nothing: Diagram, plus Layers; needs your eyes)
+* [~] Style tab: fill, gradient, stroke, width, dashed/dotted, opacity, rounded, shadow, quick-style swatches (logic tested; layout needs your check)
+* [~] Text tab: font, size, bold/italic/underline, color, alignment, position, wrap, spacing, label background (logic tested)
+* [~] Edge tab: routing, width, color, dashed, rounded, start/end arrows and sizes (logic tested)
+* [~] Arrange tab: position, size, rotation, flip, z-order, align/distribute, group buttons (logic tested)
+* [~] Diagram tab: background, grid on/off and size, page view, default styles (grid size and page view are stored on the page; "default edge style" shows and clears, set it with Set as Default Style)
+* [x] Support multi-selection editing with mixed values shown as "—" (`StyleValue.mixed`; bold/italic/underline toggle turns on for all)
+* [~] Add the Edit Style… sheet (raw style string) (⌥⌘E, Arrange tab, context menu; one cell at a time)
+* [~] Add the Arrange menu (z-order ×4, align ×6, distribute ×2, flip) (menu built; needs your check)
+* [~] Add group/ungroup/remove from group, collapse/expand (⌘G, ⇧⌘U; collapse only sets the flag and hides children; "enter/exit group" is not done)
+* [~] Add the layers panel (add, rename, delete, reorder, show/hide, lock, move selection, active layer) (⇧⌘L; locked layers can't be hit, selected or dropped into)
+* [~] Add "Save Selection as Preset…" (Edit menu and context menu) and a "My Presets" sidebar section (spec 3.4a)
+* [x] Rename and delete My Presets; store them as `.drawio` snippets in Application Support (`Disegno/Presets/`) (right-click a preset in the sidebar)
+* [x] Wire menu commands and shortcuts from spec 6.5 (⌘⇧F = to front)
+* [x] Test inspector → style keys, mixed values, group/ungroup positions, align/distribute, z-order, layers, saving and inserting My Presets, rename/delete, restart persistence (68 new unit tests and 1 UI test)
+* [~] Milestone review: tests and security (1 Dec: 529 unit and 4 UI tests pass; presets are read through the safe reader, ids are limited to `my-*.drawio` inside the folder, names are cleaned to a slug, raw styles are plain text; open: your hands-on check of the panel and menus, and enter/exit group)
 
 M7 — SVG and export
 
@@ -164,7 +171,7 @@ M8 — Refinement
 * [ ] Add Find (⌘F) over labels
 * [ ] Add the Settings window (spec 6.4)
 * [ ] Add Edit Data… for `<object>` cells
-* [ ] Add scratchpad / custom library from selection
+* [x] Scratchpad / custom library from selection (moved to M6 as My Presets)
 * [ ] Add accessibility: VoiceOver element per cell, Tab/⇧Tab cycling, control labels
 * [ ] Meet performance targets (1,000 cells at 60 fps, opens in under 1 s; profile with Instruments)
 * [ ] Read `.drawio.png` (embedded XML in `tEXt` chunk)
@@ -180,5 +187,22 @@ M9 — Release packaging
 * [ ] Test the `.dmg` on a clean machine or account (mount, drag, first launch; Gatekeeper warning on unsigned builds is expected: right-click → Open)
 * [ ] Document install steps for other Macs, including the quarantine workaround after downloading from iCloud (`xattr -dr com.apple.quarantine /Applications/Disegno.app`)
 * [ ] Milestone review: tests and security
+
+M10 — Claude integration
+
+* [ ] Run a spike: an unsandboxed helper connects to a Unix socket created by the sandboxed app (socket and token in the container, token file mode 0600); if it fails, switch to the watched-folder fallback and note it in the spec
+* [ ] Add `createdByClaude` to `Diagram`, a badge on gallery cards, and a rule that Claude tools only see and touch these diagrams
+* [ ] Add the Settings switch "Allow Claude to connect" (off by default), a "Claude connected" indicator in the editor with a disconnect button, and a copy button for the `claude mcp add` command
+* [ ] Build the app side `ClaudeBridge`: socket listener, per-session token, message framing, size (10 MB), cell (2,000 per call) and rate limits
+* [ ] Build the `disegno-mcp` helper (Swift command-line target, MCP over stdio: `initialize`, `tools/list`, `tools/call`) and embed it at `Contents/Helpers/disegno-mcp`
+* [ ] Implement the tools: `create_diagram`, `list_diagrams`, `open_diagram`, `get_diagram`, `update_diagram`, `list_presets`, `insert_preset`, `export_png`; no tool deletes a diagram
+* [ ] Apply every tool call as one undoable step "Claude: …", live in an open editor and headless (saved) when the diagram is closed
+* [ ] Validate all input with the safe reader; invalid or oversized requests return a clear error and change nothing
+* [ ] Test the protocol and tools against an in-memory library: provenance rule, no delete, token required, limits, undo step per call, headless edit, `export_png` output
+* [ ] Test the socket end to end with a helper process in a temporary folder
+* [ ] Try it with a real Claude client (manual: add the server, ask for a diagram, let Claude look at the PNG and fix it)
+* [ ] Document setup and safety in the README
+* [ ] Rebuild and reinstall the app and `.dmg` (rerun the M9 script) so they contain the helper, and check the helper path in the installed app
+* [ ] Milestone review: tests and security (socket permissions, token handling, input validation, size and rate limits, what an unexpected client could do)
 
 Later (out of v1, spec 10): automatic layouts, line jumps, math labels, more shape libraries, printing, tooltips/links, placeholders, sketch style, `.vsdx` import, iPad.

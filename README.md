@@ -2,7 +2,7 @@
 
 A native macOS app for drawing diagrams on an infinite canvas. It reads and writes the `.drawio` file format, works offline, and keeps diagrams in a local library.
 
-Status: early development (see `progress.md`). You can import `.drawio` files into a local library, browse them in a gallery, and view them on a zoomable canvas with pages. Editing, export and installation are not built yet.
+Status: early development (see `progress.md`). You can import `.drawio` files into a local library, browse them in a gallery, and view and edit them on a zoomable canvas with pages (select, move, resize, rotate, delete, label, copy/paste, undo), add shapes and presets from a sidebar, connect them, and start from templates. The Format panel, export and installation are not built yet.
 
 ## Installation
 
@@ -55,7 +55,13 @@ The app opens on the Gallery:
 3. In the editor: two-finger scroll or Space+drag pans, ⌘-scroll or pinch zooms (⌘+, ⌘−, ⌘0 for 100%, ⌘9 to fit). The floating controls change the canvas palette (Dark, Light, Solarized, Sepia), the grid and the zoom. Page tabs are at the bottom.
 4. **File > Save Back to Original** (⌥⌘S) overwrites the imported file after asking. **Save as New Version** (⇧⌘S) writes a new `.drawio` file.
 
-The canvas is read-only; editing comes in later milestones.
+5. Editing (M4): click or drag a box to select (Shift/⌘-click toggles), drag to move (snaps to the grid and to other shapes; hold ⌥ to ignore snapping), drag the handles to resize or the round handle to rotate (Shift keeps the ratio or snaps to 15°). Double-click, ↩ or F2 edits a label; Esc or ⌘↩ finishes. ⌫ deletes (connected edges stay loose), ⌘⌫ deletes them too. ⌘D duplicates, ⌘Z / ⇧⌘Z undo and redo, ⌘C / ⌘X / ⌘V copy, cut and paste (as draw.io XML, so it pastes into draw.io too). Right-click opens a menu; right-drag pans.
+
+6. Creating (M5): the **Shapes** sidebar on the left (⌥⌘S hides it) has General, Notes & Cards (post-its, cards, frames…), Flowchart, Basic, Arrows, UML, Entity Relation and Misc, with search. Click an item to add it in the middle of the view, or drag it onto the canvas (onto a frame, swimlane or container to put it inside). Hover a shape to see its four arrows: click one to add a connected copy, or drag it to another shape (drop on a side's dot to pin that side), or into empty space for a free end. Select an edge to drag its ends (reconnect), bends and label; drag a connected edge to bend it, double-click a bend to remove it. **New Diagram** (⌘N) offers Blank or a template. Edit > Set as Default Style makes the selected shape or edge the look of new ones.
+
+7. Formatting and arranging (M6): the **Format** panel (toolbar button or ⌥⌘I) follows the selection: Style (fill, gradient, line, opacity, rounded, shadow, quick styles), Text, Edge (routing, arrows), Arrange (position, size, rotation, flip, order, align, distribute, group), Diagram (background, grid, page view) and Layers (⇧⌘L: show/hide, lock, rename, reorder, move selection; the highlighted layer receives new shapes). With several shapes selected, values that differ show "—". The **Arrange** menu has order, group (⌘G), ungroup (⇧⌘U), align, distribute and flip; Edit Style… (⌥⌘E) edits the raw style. Edit > Save Selection as Preset… adds the selection to **My Presets** at the top of the sidebar (right-click a preset to rename or delete it); presets are kept in `~/Library/Containers/<app>/Data/Library/Application Support/Disegno/Presets/`.
+
+The Format panel comes in M6.
 
 ### Render the template corpus to PNG (optional)
 

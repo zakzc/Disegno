@@ -6,6 +6,10 @@ struct AppCommands: Commands {
     @FocusedValue(\.newDiagramAction) private var newDiagram
     @FocusedValue(\.importAction) private var importFile
     @FocusedValue(\.toggleGridAction) private var toggleGrid
+    @FocusedValue(\.toggleLibraryAction) private var toggleLibrary
+    @FocusedValue(\.canvasController) private var editor
+    @FocusedValue(\.toggleInspectorAction) private var toggleInspector
+    @FocusedValue(\.showLayersAction) private var showLayers
     @FocusedValue(\.saveBackAction) private var saveBack
     @FocusedValue(\.saveNewVersionAction) private var saveNewVersion
 
@@ -26,6 +30,60 @@ struct AppCommands: Commands {
                 .keyboardShortcut("s", modifiers: [.command, .shift])
                 .disabled(saveNewVersion == nil)
         }
+        CommandGroup(after: .pasteboard) {
+            Divider()
+            Button("Duplicate") { editor?.duplicate() }
+                .keyboardShortcut("d")
+                .disabled(editor == nil)
+            Button("Select Vertices") { editor?.selectVertices() }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+                .disabled(editor == nil)
+            Button("Select Edges") { editor?.selectEdges() }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(editor == nil)
+            Divider()
+            Button("Set as Default Style") { editor?.setSelectionAsDefaultStyle() }
+                .disabled(editor == nil)
+            Button("Clear Default Style") { editor?.clearDefaultStyles() }
+                .disabled(editor == nil)
+            Divider()
+            Button("Save Selection as Preset…") { editor?.request = .savePreset }
+                .disabled(editor?.session.selection.isEmpty ?? true)
+        }
+        CommandMenu("Arrange") {
+            Button("Bring to Front") { editor?.bringToFront() }
+                .keyboardShortcut("f", modifiers: [.command, .shift])
+            Button("Bring Forward") { editor?.bringForward() }
+            Button("Send Backward") { editor?.sendBackward() }
+            Button("Send to Back") { editor?.sendToBack() }
+                .keyboardShortcut("b", modifiers: [.command, .shift])
+            Divider()
+            Button("Group") { editor?.group() }
+                .keyboardShortcut("g")
+            Button("Ungroup") { editor?.ungroup() }
+                .keyboardShortcut("u", modifiers: [.command, .shift])
+            Button("Remove from Group") { editor?.removeFromGroup() }
+            Button("Collapse or Expand") { editor?.toggleCollapsed() }
+            Divider()
+            Menu("Align") {
+                Button("Left") { editor?.align(.left) }
+                Button("Center") { editor?.align(.center) }
+                Button("Right") { editor?.align(.right) }
+                Button("Top") { editor?.align(.top) }
+                Button("Middle") { editor?.align(.middle) }
+                Button("Bottom") { editor?.align(.bottom) }
+            }
+            Menu("Distribute") {
+                Button("Horizontally") { editor?.distribute(.horizontal) }
+                Button("Vertically") { editor?.distribute(.vertical) }
+            }
+            Button("Flip Horizontal") { editor?.flip(horizontal: true) }
+            Button("Flip Vertical") { editor?.flip(horizontal: false) }
+            Divider()
+            Button("Edit Style…") { editor?.request = .editStyle }
+                .keyboardShortcut("e", modifiers: [.command, .option])
+                .disabled(editor?.rawStyle == nil)
+        }
         CommandGroup(after: .toolbar) {
             Divider()
             Button("Zoom In") { canvas?.zoomIn() }
@@ -43,6 +101,15 @@ struct AppCommands: Commands {
             Button("Fit to Window") { canvas?.fit() }
                 .keyboardShortcut("9", modifiers: .command)
                 .disabled(canvas == nil)
+            Button("Show or Hide Shapes") { toggleLibrary?() }
+                .keyboardShortcut("s", modifiers: [.command, .option])
+                .disabled(toggleLibrary == nil)
+            Button("Show or Hide Format Panel") { toggleInspector?() }
+                .keyboardShortcut("i", modifiers: [.command, .option])
+                .disabled(toggleInspector == nil)
+            Button("Show Layers") { showLayers?() }
+                .keyboardShortcut("l", modifiers: [.command, .shift])
+                .disabled(showLayers == nil)
             Button("Toggle Grid") { toggleGrid?() }
                 .keyboardShortcut("g", modifiers: [.command, .shift])
                 .disabled(toggleGrid == nil)
